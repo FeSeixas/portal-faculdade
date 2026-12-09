@@ -1,0 +1,44 @@
+name: Atualizar Notícias e Editais UFRRJ
+
+on:
+  schedule:
+    # 2x por dia no horário de Brasília (08:00 e 19:00 BRT = 11:00 e 22:00 UTC)
+    - cron: "0 11,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-ufrrj-news
+  cancel-in-progress: false
+
+jobs:
+  update-feed:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Coletar notícias e editais da UFRRJ
+        run: python scripts/fetch_ufrrj_news.py
+
+      - name: Commit e push somente se houver alteração real
+        run: |
+          if git diff --quiet -- data/ufrrj-news.json && [ -z "$(git ls-files --others --exclude-standard -- data/ufrrj-news.json)" ]; then
+            echo "Nenhuma alteração em data/ufrrj-news.json. Nada para commitar."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ufrrj-news.json
+          git commit -m "chore(news): atualizar feed de notícias e editais UFRRJ"
+          git push
+
