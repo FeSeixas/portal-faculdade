@@ -8,7 +8,7 @@
   const Calc = App.Calc;
 
   function setActiveTab(tabName) {
-    const valid = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress"];
+    const valid = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress", "news"];
     if (!valid.includes(tabName)) return;
     ST.state.activeTab = tabName;
     Storage.saveLocalUiPreferences();
@@ -170,6 +170,17 @@
       badgeProgress.textContent = Math.round(cpReport.hours.overallPercent) + "%";
     }
 
+    const badgeNews = document.getElementById("badgeNews");
+    if (badgeNews && App.TabNews && typeof App.TabNews.getUnreadCount === "function") {
+      const unread = App.TabNews.getUnreadCount();
+      if (unread > 0) {
+        badgeNews.textContent = unread > 99 ? "99+" : String(unread);
+        badgeNews.classList.remove("hidden");
+      } else {
+        badgeNews.classList.add("hidden");
+      }
+    }
+
     const lastBackupEl = document.getElementById("lastBackupText");
     const btnExport = document.getElementById("btnExportPortal");
     if (lastBackupEl) {
@@ -210,6 +221,9 @@
     } else if (tab === "progress") {
       root.innerHTML = App.TabProgress.render(renderCtx);
       App.TabProgress.bindEvents();
+    } else if (tab === "news") {
+      root.innerHTML = App.TabNews.render(renderCtx);
+      App.TabNews.bindEvents();
     } else {
       root.innerHTML = App.TabSemesters.render(renderCtx);
       App.TabSemesters.bindEvents();
@@ -253,13 +267,13 @@
         openLegacyConfirmModal(file.name, result.subjects);
         return;
       }
-      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress);
+      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.newsPrefs);
     };
     reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
     reader.readAsText(file, "utf-8");
   }
 
-  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress) {
+  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress, importedNewsPrefs) {
     const totalSubjects = importedSemesters.reduce((acc, s) => acc + s.subjects.length, 0);
     const totalEvents = importedSemesters.reduce((acc, s) => acc + (s.events ? s.events.length : 0), 0);
     const hasExisting = ST.state.semesters.length > 0;
@@ -310,6 +324,9 @@
         }
         if (importedCourseProgress) {
           ST.state.courseProgress = importedCourseProgress;
+        }
+        if (importedNewsPrefs) {
+          ST.state.newsPrefs = importedNewsPrefs;
         }
         ST.resetTransientTabState();
         Storage.ensureValidSelections();
@@ -382,7 +399,7 @@
         return;
       }
       if (result.kind === "portal") {
-        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress);
+        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.newsPrefs);
         return;
       }
       openLegacyConfirmModal(file.name, result.subjects);
@@ -735,6 +752,11 @@
     App.TabTransport.initStaticModalListeners();
 
     renderAll();
+
+    // Carrega o feed estático em segundo plano para alimentar o badge de não lidas sem bloquear o boot
+    if (App.TabNews && typeof App.TabNews.loadFeed === "function") {
+      App.TabNews.loadFeed({ force: false });
+    }
 
     // Centraliza autenticação Google e sincronização com Firestore no storage.js
     Storage.onSyncStateChange(renderAuthControls);

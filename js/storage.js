@@ -117,6 +117,9 @@
     extensionTargetHours: 390
   };
 
+  const MAX_NEWS_SAVED_IDS = 150;
+  const MAX_NEWS_READ_IDS = 250;
+
   function createDefaultTransportState() {
     return {
       monthlyAllowance: 0,
@@ -137,6 +140,13 @@
     };
   }
 
+  function createDefaultNewsPrefsState() {
+    return {
+      savedIds: [],
+      readIds: []
+    };
+  }
+
   const currentYM = U.getCurrentYearMonth();
 
   const state = {
@@ -147,7 +157,8 @@
     lastBackupAt: null,
     semesters: [],
     transport: createDefaultTransportState(),
-    courseProgress: createDefaultCourseProgressState()
+    courseProgress: createDefaultCourseProgressState(),
+    newsPrefs: createDefaultNewsPrefsState()
   };
 
   const uiState = {
@@ -186,7 +197,12 @@
     progressFilterStatus: "all", // "all" | "available" | "in_progress" | "approved" | "blocked"
     progressFilterType: "all", // "all" | "mandatory" | "elective" | "extension"
     progressCollapsedGroups: {},
-    progressEditingTargets: false
+    progressEditingTargets: false,
+    // News tab transient filters (never synced to Firestore)
+    newsSearch: "",
+    newsFilterSource: "all",
+    newsFilterTag: "all",
+    newsFilterView: "all" // "all" | "unread" | "saved" | "vigente"
   };
 
   function captureNewEntryDraft() {
@@ -516,6 +532,29 @@
     };
   }
 
+  function sanitizeNewsPrefs(raw) {
+    if (!raw || typeof raw !== "object") return createDefaultNewsPrefsState();
+
+    function cleanIdList(arr, maxLen) {
+      if (!Array.isArray(arr)) return [];
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < arr.length; i++) {
+        const val = typeof arr[i] === "string" ? arr[i].trim() : "";
+        if (val && val.length <= 80 && !seen.has(val)) {
+          seen.add(val);
+          out.push(val);
+        }
+      }
+      return out.length > maxLen ? out.slice(out.length - maxLen) : out;
+    }
+
+    return {
+      savedIds: cleanIdList(raw.savedIds, MAX_NEWS_SAVED_IDS),
+      readIds: cleanIdList(raw.readIds, MAX_NEWS_READ_IDS)
+    };
+  }
+
   function restoreMissingDefaultHolidays() {
     if (!state.transport) state.transport = createDefaultTransportState();
     const existingIds = new Set((state.transport.holidays || []).map(h => h.id));
@@ -741,7 +780,8 @@
       lastBackupAt: state.lastBackupAt,
       semesters: state.semesters,
       transport: state.transport,
-      courseProgress: sanitizeCourseProgress(state.courseProgress)
+      courseProgress: sanitizeCourseProgress(state.courseProgress),
+      newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     });
   }
 
@@ -767,7 +807,7 @@
     }
     const semesters = parsed.semesters.map(sanitizeSemester).filter(Boolean);
     state.semesters = semesters;
-    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress"];
+    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress", "news"];
     state.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "semesters";
     state.activeSemesterId = parsed.activeSemesterId || null;
     state.selectedGradeSubjectId = parsed.selectedGradeSubjectId || null;
@@ -778,6 +818,9 @@
     state.courseProgress = parsed.courseProgress
       ? sanitizeCourseProgress(parsed.courseProgress)
       : createDefaultCourseProgressState();
+    state.newsPrefs = parsed.newsPrefs
+      ? sanitizeNewsPrefs(parsed.newsPrefs)
+      : createDefaultNewsPrefsState();
     ensureValidSelections();
     return true;
   }
@@ -829,6 +872,7 @@
       if (!raw) {
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
+        state.newsPrefs = createDefaultNewsPrefsState();
         renderSyncStatusDom();
         return;
       }
@@ -836,11 +880,13 @@
       if (!applyPortalPayloadToState(parsed)) {
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
+        state.newsPrefs = createDefaultNewsPrefsState();
       }
     } catch (err) {
       console.error("Erro ao carregar localStorage do portal:", err);
       state.transport = createDefaultTransportState();
       state.courseProgress = createDefaultCourseProgressState();
+      state.newsPrefs = createDefaultNewsPrefsState();
     }
     renderSyncStatusDom();
   }
@@ -1467,7 +1513,8 @@
       activeSemesterId: state.activeSemesterId,
       semesters: state.semesters,
       transport: state.transport,
-      courseProgress: sanitizeCourseProgress(state.courseProgress)
+      courseProgress: sanitizeCourseProgress(state.courseProgress),
+      newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     };
     const jsonStr = JSON.stringify(payload, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
@@ -1499,10 +1546,13 @@
         const courseProgress = parsed.courseProgress && typeof parsed.courseProgress === "object"
           ? sanitizeCourseProgress(parsed.courseProgress)
           : null;
-        if (!semesters.length && !transport && !courseProgress) {
+        const newsPrefs = parsed.newsPrefs && typeof parsed.newsPrefs === "object"
+          ? sanitizeNewsPrefs(parsed.newsPrefs)
+          : null;
+        if (!semesters.length && !transport && !courseProgress && !newsPrefs) {
           return { kind: "invalid", error: "O arquivo não contém semestres ou dados válidos." };
         }
-        return { kind: "portal", semesters, transport, courseProgress };
+        return { kind: "portal", semesters, transport, courseProgress, newsPrefs };
       }
       // Legacy calculadora-medias.html backup
       const rawLegacySubjects = Array.isArray(parsed)
@@ -1549,8 +1599,11 @@
     DEFAULT_TRANSPORT_LEGS,
     DEFAULT_UFRRJ_HOLIDAYS,
     DEFAULT_COURSE_PROGRESS_TARGETS,
+    MAX_NEWS_SAVED_IDS,
+    MAX_NEWS_READ_IDS,
     createDefaultTransportState,
     createDefaultCourseProgressState,
+    createDefaultNewsPrefsState,
     sanitizeEntry,
     sanitizeSchedule,
     sanitizeAbsence,
@@ -1562,6 +1615,7 @@
     sanitizeHoliday,
     sanitizeTransport,
     sanitizeCourseProgress,
+    sanitizeNewsPrefs,
     restoreMissingDefaultHolidays,
     cloneSubjectsWithFreshIds,
     cloneSemestersWithFreshIds,

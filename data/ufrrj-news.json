@@ -1,0 +1,1768 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-08T23:26:38-03:00",
+    "generatedAtUtc": "2026-12-09T02:26:38Z",
+    "totalItems": 100,
+    "sources": [
+      {
+        "id": "proppg",
+        "name": "PROPPG",
+        "label": "PROPPG / Pesquisa",
+        "url": "https://portal.ufrrj.br/pro-reitoria-de-pesquisa-e-pos-graduacao/editais/",
+        "status": "ok",
+        "method": "wp-json",
+        "count": 39,
+        "error": null
+      },
+      {
+        "id": "proaes",
+        "name": "PROAES",
+        "label": "PROAES / Assistência Estudantil",
+        "url": "https://portal.ufrrj.br/pro-reitoria-de-acoes-afirmativas-e-assuntos-estudantis/",
+        "status": "ok",
+        "method": "wp-json",
+        "count": 35,
+        "error": null
+      },
+      {
+        "id": "proext",
+        "name": "PROEXT",
+        "label": "PROEXT / Extensão",
+        "url": "https://portal.ufrrj.br/category/extensao/editais-extensao/",
+        "status": "ok",
+        "method": "wp-json",
+        "count": 25,
+        "error": null
+      },
+      {
+        "id": "prograd",
+        "name": "PROGRAD",
+        "label": "PROGRAD / Graduação",
+        "url": "https://portal.ufrrj.br/pro-reitoria-de-graduacao/editais/editais-em-andamento/",
+        "status": "ok",
+        "method": "wp-json",
+        "count": 39,
+        "error": null
+      },
+      {
+        "id": "ufrrj_editais",
+        "name": "UFRRJ",
+        "label": "Todos Editais UFRRJ",
+        "url": "https://portal.ufrrj.br/todos-editais/",
+        "status": "ok",
+        "method": "html-structured",
+        "count": 94,
+        "error": null
+      },
+      {
+        "id": "iz",
+        "name": "Zootecnia (IZ)",
+        "label": "Instituto de Zootecnia (IZ)",
+        "url": "https://institutos.ufrrj.br/iz/",
+        "status": "ok",
+        "method": "wp-json",
+        "count": 26,
+        "error": null
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "ufrrj_988a71ec48b2",
+      "title": "Resultado Final PET nº30/2026 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção de bolsistas e não bolsistas",
+      "summary": "Concluído processo seletivo de promoção do Programa de Educação Tutorial (PET) A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Resultado Final nº 30/2026…",
+      "url": "https://portal.ufrrj.br/resultado-final-pet-no30-2026-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-de-bolsistas-e-nao-bolsistas/",
+      "publishedAt": "2026-12-07T14:43:21",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_b05c1cddd158",
+      "title": "Os anais da terceira edição do SFCA!",
+      "summary": "Os anais da terceira edição do SFCA estão disponíveis! Confira:",
+      "url": "https://institutos.ufrrj.br/iz/2026/12/03/os-anais-da-terceira-edicao-do-sfca/",
+      "publishedAt": "2026-12-03T09:45:57",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_234f021e159c",
+      "title": "Os anais da quarta edição do SFCA estão disponíveis!",
+      "summary": "Os anais da quarta edição do SFCA estão disponíveis! Retificado em 07/12/2026 Confira:",
+      "url": "https://institutos.ufrrj.br/iz/2026/12/03/os-anais-da-quarta-edicao-do-sfca-estao-disponiveis/",
+      "publishedAt": "2026-12-03T09:42:43",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_129db88e1b4b",
+      "title": "Resultado Preliminar PET nº30/2026 – Grupo Etnodesenvolvimento e Educação Diferenciada do Campo (Seropédica) – Seleção de bolsistas e não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Resultado Preliminar nº 30/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-75/",
+      "publishedAt": "2026-12-02T17:12:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_78b38a5810f4",
+      "title": "Edital nº 89/2026 – PROEXT/DAC – Seleção bolsistas para o CineCasulo e o Núcleo de Produção Cultural",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ), por meio do Departamento de Arte e Cultura (DAC), está com inscrições abertas para a seleção de estudantes de graduação…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-74/",
+      "publishedAt": "2026-12-02T11:59:17",
+      "status": "Vigente",
+      "deadline": "2026-12-18",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_ec096a175936",
+      "title": "Edital nº 87/2026 – Proext/Naac/UFRRJ – Seleção de bolsistas de apoio a acervos e coleções vinculados ao NAAC para 2027",
+      "summary": "Edital NAAC/PROEXT nº 87/2026 prevê 26 bolsas de iniciação à extensão. Submissão de propostas vai até 18 de dezembro. A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (PROEXT/UFRRJ) torna…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-73/",
+      "publishedAt": "2026-12-02T11:27:20",
+      "status": "Vigente",
+      "deadline": "2026-12-18",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_5a4b0644a561",
+      "title": "Edital nº 58/2026 – Reabertura – Seleção de bolsistas do projeto Exxon_CCS",
+      "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ), em conjunto com o Instituto de Geociências (IGEO), torna público a reabertura do Edital nº 58/2026, referente à seleção de…",
+      "url": "https://portal.ufrrj.br/edital-no-58-2026-reabertura-selecao-de-bolsistas-do-projeto-exxon_ccs/",
+      "publishedAt": "2026-12-02T10:50:59",
+      "status": "Encerrado",
+      "deadline": "2026-12-07",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_4445f62bffc3",
+      "title": "UFRRJ encerra programação do Mês da Consciência Negra com mesa sobre caminhos para uma sociedade antirracista",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ) promoveu, no dia 30 de novembro, a mesa de encerramento “Por uma política do amor: caminhos para uma sociedade antirracista”, última atividade da programação do…",
+      "url": "https://portal.ufrrj.br/ufrrj-encerra-programacao-do-mes-da-consciencia-negra-com-mesa-sobre-caminhos-para-uma-sociedade-antirracista/",
+      "publishedAt": "2026-12-01T15:58:40",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_aa91b4301d44",
+      "title": "PET nº36/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de de alunos não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Edital nº36/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o provimento de 5…",
+      "url": "https://portal.ufrrj.br/pet-no36-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-de-alunos-nao-bolsistas/",
+      "publishedAt": "2026-11-30T16:50:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_60e266304dbb",
+      "title": "Resultado Final – PET nº 31/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
+      "summary": "Concluído processo seletivo de promoção do Programa de Educação Tutorial (PET) A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado Final do Edital nº…",
+      "url": "https://portal.ufrrj.br/resultado-final-pet-no-31-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-30T14:34:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_dc5f20ccbb2c",
+      "title": "Edital nº 93/2026 – PROEXT/DAC – INSCRIÇÃO DE VOLUNTÁRIOS PARA CADASTRO RESERVA PARA ATUAÇÃO NO CENTRO DE ARTE E CULTURA (CAC)",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ), por meio da Pró-Reitoria de Extensão (PROEXT), no uso de suas atribuições legais, torna pública a abertura de inscrições para o processo seletivo destinado à…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-71/",
+      "publishedAt": "2026-11-30T11:34:11",
+      "status": "Vigente",
+      "deadline": "2027-01-21",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_e3893bdbb095",
+      "title": "Edital nº 88/2026 – Proext – INSCRIÇÃO DE BOLSISTA PARA CADASTRO RESERVA PARA ATUAÇÃO NO CENTRO DE ARTE E CULTURA (CAC)",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ), por meio da Pró-Reitoria de Extensão (PROEXT), no uso de suas atribuições legais, torna pública a abertura de inscrições para o processo seletivo destinado…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-70/",
+      "publishedAt": "2026-11-30T11:29:30",
+      "status": "Vigente",
+      "deadline": "2027-02-09",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_0ea2f341aa99",
+      "title": "Edital nº 94/2026 – Proext/Del/UFRRJ – Seleção de bolsistas para Colônia de Férias 2027",
+      "summary": "A Pró-Reitoria de Extensão (ProExt) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Edital nº 94/2026, que prevê a seleção de bolsistas para atuar na Colônia de Férias 2027, organizada pelo…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-67/",
+      "publishedAt": "2026-11-27T14:54:58",
+      "status": "Encerrado",
+      "deadline": "2026-12-07",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_5e05c64799df",
+      "title": "Edital nº 90/2026 – Proext/UFRRJ – Seleção para bolsistas da Cia de Dança – PROEXT/UFRRJ",
+      "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) está com inscrições abertas para a seleção de discentes que irão atuar na Cia de Dança da UFRRJ. O Edital PROEXT nº 90/2026…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-66/",
+      "publishedAt": "2026-11-27T14:19:30",
+      "status": "Vigente",
+      "deadline": "2026-12-13",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_e9308e06daf3",
+      "title": "RESULTADO DA ETAPA 1 – HOMOLOGAÇÃO DAS INSCRIÇÕES – PIBID/CAPES EDITAL Nº 33/2026/PROGRAD",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado da Etapa 1 da homologação das inscrições do Edital nº 33/2026/PROGRAD, que rege a seleção de…",
+      "url": "https://portal.ufrrj.br/resultado-da-etapa-1-homologacao-das-inscricoes-pibid-capes-edital-no-33-2026-prograd/",
+      "publishedAt": "2026-11-26T22:23:51",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_687789f55df6",
+      "title": "Resultado Preliminar PET n⁰31/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado Preliminar PET do Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo…",
+      "url": "https://portal.ufrrj.br/resultado-preliminar-pet-no31-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-26T20:50:37",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_b4d545177b5f",
+      "title": "Prestigie a solenidade de lançamento da nova Proaes, em 9/12",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ) convida a comunidade universitária para a solenidade de lançamento da nova Pró-Reitoria de Ações Afirmativas e Assuntos Estudantis (Proaes). O evento acontecerá na…",
+      "url": "https://portal.ufrrj.br/prestigie-a-solenidade-de-lancamento-da-nova-proaes-em-9-12/",
+      "publishedAt": "2026-11-26T15:51:48",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)"
+      ]
+    },
+    {
+      "id": "ufrrj_0eb2ec577900",
+      "title": "UFRRJ participa do XVII Workshop em Física Molecular e Espectroscopia na Bahia",
+      "summary": "Docentes do Departamento de Física participaram do XVII Workshop em Física Molecular e Espectroscopia, com trabalhos desenvolvidos em colaboração com estudantes de graduação e pós-graduação da Rural Entre os dias 11 e…",
+      "url": "https://portal.ufrrj.br/ufrrj-participa-do-xvii-workshop-em-fisica-molecular-e-espectroscopia-na-bahia/",
+      "publishedAt": "2026-11-26T08:59:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_f52c45fc26ae",
+      "title": "Criatividade e sabor marcam degustação promovida pela disciplina de Cunicultura",
+      "summary": "Disciplina de Cunicultura realiza degustação de pratos à base de carne de coelho. No dia 19 de novembro de 2026, a disciplina …",
+      "url": "https://institutos.ufrrj.br/iz/2026/11/25/criatividade-e-sabor-marcam-degustacao-promovida-pela-disciplina-de-cunicultura/",
+      "publishedAt": "2026-11-25T15:06:39",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_ed3cd720fda0",
+      "title": "Retificação II do Edital PET nº30/2026 – Grupo Etnodesenvolvimento e Educação Diferenciada do Campo, (Seropédica) -Seleção de não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Retificação II Edital nº 30/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
+      "url": "https://portal.ufrrj.br/retificacao-ii-do-edital-pet-no30-2026-grupo-etnodesenvolvimento-e-educacao-diferenciada-do-campo-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-23T17:22:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_d1f3da43e687",
+      "title": "Resultado Recursal 1ª Etapa – PET nº 31/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado Recursal da 1ª Etapa do Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo…",
+      "url": "https://portal.ufrrj.br/resultado-recursal-1a-etapa-pet-no-31-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-23T17:02:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_f8717e34b8ce",
+      "title": "PET nº 31/2026 – Resultado da 1ª Etapa Após Recursos – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado da 1ª Etapa do Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo seletivo…",
+      "url": "https://portal.ufrrj.br/pet-no-31-2026-resultado-da-1a-etapa-apos-recursos-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-23T16:25:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_10f69b001363",
+      "title": "Depoimentos de negras e negros da UFRRJ no Dia Nacional da Consciência Negra",
+      "summary": "“Sou contra todas as formas de racismo e segregação, todas as formas de discriminação. Acredito nos seres humanos e que todos os seres humanos devem ser respeitados como tais, independentemente da cor da sua pele.”…",
+      "url": "https://portal.ufrrj.br/depoimentos-de-negras-e-negros-da-ufrrj-no-dia-nacional-da-consciencia-negra/",
+      "publishedAt": "2026-11-20T13:04:14",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_92843db8271d",
+      "title": "Retificação I do Edital PET nº 31/26 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Retificação I Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
+      "url": "https://portal.ufrrj.br/retificacao-i-do-edital-pet-no-31-26-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
+      "publishedAt": "2026-11-19T12:08:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_acef7bf165f0",
+      "title": "Edital nº 85/2026 – Proext/UFRRJ – Seleção de bolsistas do Projeto Rio Esporte",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) torna pública a abertura das inscrições para seleção de bolsistas do Projeto Rio Esporte, por meio do Edital PROEXT nº 85/2026.…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-59/",
+      "publishedAt": "2026-11-16T11:07:31",
+      "status": "Encerrado",
+      "deadline": "2026-12-07",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_6ee545bd2f20",
+      "title": "Informamos que Edital de seleção pública para concessão de Auxílio Creche – 2026 já está disponível",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis, por intermédio da Coordenação Multidisciplinar de Assistência ao Estudante (COMAE), torna público o lançamento do Edital nº 2/2026 – DIMAE/PROAES/UFRRJ, para concessão de Auxílio…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-57/",
+      "publishedAt": "2026-11-16T09:16:23",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_563dc0cc7d6d",
+      "title": "Resultado da 1ª Etapa PET nº 30/26 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção bolsista e não bolsista",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado da 1º Etapa do Edital nº 30/2026 para o Programa de Educação Tutorial (PET) . O processo seletivo…",
+      "url": "https://portal.ufrrj.br/resultado-da-1a-etapa-pet-no-30-26-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-bolsista-e-nao-bolsista/",
+      "publishedAt": "2026-11-11T16:33:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_a91cce81663f",
+      "title": "Retificação I do Edital PET nº 30/26 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção bolsista e não bolsista",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Retificação I Edital nº 30/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
+      "url": "https://portal.ufrrj.br/retificacao-i-do-edital-pet-no-30-26-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-bolsista-e-nao-bolsista/",
+      "publishedAt": "2026-11-11T14:16:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_78cae220b2d2",
+      "title": "Pró-reitora da UFRRJ fala sobre enfrentamento à violência de gênero em conferência internacional",
+      "summary": "Joyce Alves da Silva participou da V Conferência da Coalizão pela Liberdade Acadêmica nas Américas, realizada na Universidade de Ottawa, e apresentou experiências desenvolvidas na Rural desde 2021 A Universidade…",
+      "url": "https://portal.ufrrj.br/pro-reitora-da-ufrrj-fala-sobre-enfrentamento-a-violencia-de-genero-em-conferencia-internacional/",
+      "publishedAt": "2026-11-11T13:51:41",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_1f9e6cc65355",
+      "title": "Edital nº 84/2026 – Proext/UFRRJ – Seleção de bolsistas instrutores para cursos de qualificação profissional em Nova Iguaçu",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) está com inscrições abertas para a seleção de bolsistas instrutores/professores que atuarão no projeto de extensão “Qualificação…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-47/",
+      "publishedAt": "2026-11-11T12:35:44",
+      "status": "Vigente",
+      "deadline": "2026-12-16",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_2f1ca41f41a8",
+      "title": "Resultado final da seleção pública para concessão de bolsas de apoio técnico-acadêmico para atuar junto ao Departamento de Educação Física e Desportos, no Projeto Toque Terapêutico",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (Proaes) torna público o resultado final referente ao Edital 25/2026-PDAI/PROAES/UFRRJ para concessão de bolsa de apoio técnico-acadêmico para atuação junto ao Departamento de…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-56/",
+      "publishedAt": "2026-11-10T15:14:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_ba8d3e29d523",
+      "title": "UFRRJ promove Trilha de Formação em Desenvolvimento Tecnológico e Inovação para bolsistas do PIBITI",
+      "summary": "Iniciativa reúne atividades formativas sobre propriedade intelectual, desenvolvimento de projetos e aplicação de tecnologias. Programação começa em novembro de 2026 A Coordenação do Programa Institucional de Bolsas de…",
+      "url": "https://portal.ufrrj.br/ufrrj-promove-trilha-de-formacao-em-desenvolvimento-tecnologico-e-inovacao-para-bolsistas-do-pibiti/",
+      "publishedAt": "2026-11-03T15:17:39",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_44195be370d6",
+      "title": "Eleição do Diretório Acadêmico de Zootecnia da UFRRJ tem edital divulgado para gestão 2026-2027",
+      "summary": "A comunidade acadêmica do curso de Zootecnia da Universidade Federal Rural do Rio de Janeiro (UFRRJ) já pode se preparar para a …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/28/eleicao-do-diretorio-academico-de-zootecnia-da-ufrrj-tem-edital-divulgado-para-gestao-2026-2027/",
+      "publishedAt": "2026-10-28T11:53:37",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_b21035924a26",
+      "title": "Edital nº 80/2026 – Proext – PROGRAMA DE BOLSAS INSTITUCIONAIS DE EXTENSÃO – BIEXT 2026/2027",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (PROEXT/UFRRJ) torna público o edital de apoio a ações de Extensão Universitária por meio da concessão de bolsas do Programa de Bolsas…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-48/",
+      "publishedAt": "2026-10-27T19:03:20",
+      "status": "Vigente",
+      "deadline": "2027-03-15",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_a7aefb702e8b",
+      "title": "Inscrições abertas para representações discentes nos Conselhos Superiores da UFRRJ",
+      "summary": "Como os estudantes podem participar das decisões da Universidade? Uma das formas é por meio da representação discente nos Conselhos Superiores da UFRRJ, espaços de deliberação sobre diferentes aspectos da vida…",
+      "url": "https://portal.ufrrj.br/inscricoes-abertas-para-representacoes-discentes-nos-conselhos-superiores-da-ufrrj/",
+      "publishedAt": "2026-10-27T15:30:18",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_0adf907b80ce",
+      "title": "Conheça o LABelha – Setor de Apicultura e Meliponicultura da UFRRJ",
+      "summary": "O LABelha é o Setor de Apicultura e Meliponicultura do Instituto de Zootecnia da UFRRJ, dedicado ao ensino, à pesquisa e à …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/27/conheca-o-labelha-setor-de-apicultura-e-meliponicultura-da-ufrrj/",
+      "publishedAt": "2026-10-27T11:25:10",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_f1a0fec88fff",
+      "title": "EDITAL DE SELEÇÃO PÚBLICA SIMPLIFICADA Nº 01/2026 – PROJETO PAREDES CRIAM PONTES – SELEÇÃO PARA RESIDÊNCIA ARTÍSTICA E EXPOSIÇÕES COLETIVAS NA BAIXADA FLUMINENSE",
+      "summary": "Chamada pública para a abertura das inscrições para o Processo Seletivo Simplificado visando à concessão de bolsas de Apoio Técnico para Residência Artística e Exposições Coletivas na Baixada Fluminense. O presente…",
+      "url": "https://portal.ufrrj.br/edital-de-selecao-publica-simplificada-no-01-2026-projeto-paredes-criam-pontes-selecao-para-residencia-artistica-e-exposicoes-coletivas-na-baixada-fluminense/",
+      "publishedAt": "2026-10-26T18:03:50",
+      "status": "Encerrado",
+      "deadline": "2026-11-25",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_347b8622a41f",
+      "title": "Edital nº 82/2026 – Proext – INSCRIÇÃO E SELEÇÃO DE BOLSISTA PARA O PROJETO RIO EM MOVIMENTO",
+      "summary": "Setor: Extensão • Período: 23/10/2026 a 10/11/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-46/",
+      "publishedAt": "2026-10-23T17:09:41",
+      "status": "Encerrado",
+      "deadline": "2026-11-10",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_3849d53a7f90",
+      "title": "Conheça o Setor de Aquicultura Continental",
+      "summary": "O Setor de Aquicultura Continental atua na formação prática e teórica em aquicultura, envolvendo o manejo de diferentes organismos aquáticos, sistemas de …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/20/conheca-o-setor-de-aquicultura-continental/",
+      "publishedAt": "2026-10-20T09:37:59",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_3f9066d37fa8",
+      "title": "IV Simpósio Fluminense de Ciência Animal – SFCA",
+      "summary": "O Instituto de Zootecnia da Universidade Federal Rural do Rio de Janeiro (UFRRJ), em parceria com o Programa de Pós-Graduação em Ciência …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/20/iv-simposio-fluminense-de-ciencia-animal-sfca/",
+      "publishedAt": "2026-10-20T09:25:12",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_27a35ebcaf2b",
+      "title": "Simpósio Fluminense de Ciência Animal divulga programação",
+      "summary": "O Instituto de Zootecnia da Universidade Federal Rural do Rio de Janeiro (UFRRJ), em parceria com o Programa de Pós-Graduação em Ciência …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/20/simposio-fluminense-de-ciencia-animal-divulga-programacao/",
+      "publishedAt": "2026-10-20T08:59:30",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_f63a0ccc825c",
+      "title": "Inscrições abertas para bolsas de apoio técnico para atuar junto ao Departamento de Educação Física e Desportos, no Projeto Toque Terapêutico",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (PROAES) torna público o lançamento do Edital N.º 25/2026-PROAES/UFRRJ e convoca os discentes matriculados no curso de graduação em Educação Física a participarem do processo de…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-43/",
+      "publishedAt": "2026-10-16T13:19:37",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_c00552383d35",
+      "title": "Edital nº 78/2026 – Proext – APRESENTAÇÕES CULTURAIS NA SNCT 2026",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ), por meio da Pró-Reitoria de Extensão (PROEXT) e da Comissão Organizadora da Semana Nacional de Ciência e Tecnologia (SNCT) 2026, torna pública a presente chamada…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-42/",
+      "publishedAt": "2026-10-13T17:56:09",
+      "status": "Encerrado",
+      "deadline": "2026-10-22",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_dee539c0942b",
+      "title": "Conheça o HIPPUS",
+      "summary": "O HIPPUS – Grupo de Estudos, Extensão e Pesquisa em Produção de Equídeos da UFRRJ é um grupo acadêmico voltado ao estudo …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/13/conheca-o-hippus/",
+      "publishedAt": "2026-10-13T10:58:53",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_c239e878ac79",
+      "title": "Chamada para Votação – Coordenação do Curso de Zootecnia",
+      "summary": "Prezados(as) estudantes, docentes e técnicos(as), Informamos que a votação para a escolha da Coordenação do Curso de Graduação em Zootecnia será realizada …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/09/chamada-para-votacao-coordenacao-do-curso-de-zootecnia/",
+      "publishedAt": "2026-10-09T16:04:11",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_818e8b01bda4",
+      "title": "Inscrições abertas para bolsas de apoio técnico para atuar junto à Direção do Instituto de Ciências Humanas e Sociais",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (Proaes) torna público o lançamento do Edital N.º 24/2026 – PROAES/UFRRJ e convoca os discentes matriculados nos cursos de graduação do ICHS a participarem do processo de seleção…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-38/",
+      "publishedAt": "2026-10-08T10:06:25",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_b5ac90c81360",
+      "title": "Resultado final da seleção pública para concessão de bolsas de apoio técnico-acadêmico referente ao projeto Produção Vegetal e Sustentabilidade Universitária",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (Proaes) torna público o resultado final referente ao Edital 23/2026-PDAI/PROAES/UFRRJ para concessão de 1 (uma) bolsa de apoio técnico-acadêmico e até 2 (duas) vagas destinadas ao…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-37/",
+      "publishedAt": "2026-10-08T09:57:29",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_4600c130eec9",
+      "title": "Workshop em Zootecnia de Precisão amplia o conhecimento sobre as novas tecnologias aplicadas à produção animal",
+      "summary": "Nos dias 1 e 2 de outubro, foi realizado o Workshop em Zootecnia de Precisão, em parceria com os grupos de estudos …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/07/workshop-em-zootecnia-de-precisao-amplia-o-conhecimento-sobre-as-novas-tecnologias-aplicadas-a-producao-animal/",
+      "publishedAt": "2026-10-07T16:53:28",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_cdf2e07f6791",
+      "title": "Conheça o Grupo de Estudos em Avicultura",
+      "summary": "O Grupo de Estudos em Avicultura é formado por estudantes de graduação e tem como foco o aprofundamento de conhecimentos técnicos e …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/07/conheca-o-grupo-de-estudos-em-avicultura/",
+      "publishedAt": "2026-10-07T12:05:52",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_abf4c04c161c",
+      "title": "Edital nº 77/2026 – Proext/UFRRJ – Seleção de bolsistas para atuar como instrutores no projeto Acredita no Primeiro Passo – Japeri",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) torna público o Edital nº 77/2026, que abre processo seletivo para formação de cadastro reserva de bolsistas para a função de…",
+      "url": "https://portal.ufrrj.br/acreditajaperiprimeiropasso/",
+      "publishedAt": "2026-10-07T09:29:14",
+      "status": "Encerrado",
+      "deadline": "2026-10-29",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_bbe208f1ed6f",
+      "title": "Inscrições Abertas — IV Simpósio Fluminense de Ciência Animal",
+      "summary": "O Instituto de Zootecnia da Universidade Federal Rural do Rio de Janeiro tem a honra de informar que estão abertas as inscrições …",
+      "url": "https://institutos.ufrrj.br/iz/2026/10/06/inscricoes-abertas-iv-simposio-fluminense-de-ciencia-animal/",
+      "publishedAt": "2026-10-06T15:07:26",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_456848f43140",
+      "title": "Semana Setembro Amarelo movimenta UFRRJ com atividades sobre saúde mental e prevenção ao suicídio",
+      "summary": "Toda vida importa, todo cuidado conta: Evento ofereceu oficinas, palestras, rodas de conversa e cine debate A Semana Setembro Amarelo: Toda Vida Importa, Todo Cuidado Conta, movimentou a Universidade Federal Rural do…",
+      "url": "https://portal.ufrrj.br/semana-setembro-amarelo-movimenta-ufrrj-com-atividades-sobre-saude-mental-e-prevencao-ao-suicidio/",
+      "publishedAt": "2026-10-06T11:38:54",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_ecc401b7fff0",
+      "title": "Edital nº 76/2026 – Proext/UFRRJ – Seleção de proposta(s) para composição do projeto institucional da UFRRJ para participação no programa Ciclos de Saberes e Conhecimentos Tradicionais, Populares e das Artes",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro – PROEXT/UFRRJ torna pública a presente Chamada Interna, destinada à seleção de proposta(s) para composição do projeto institucional da…",
+      "url": "https://portal.ufrrj.br/edital-no-76-2026-proext-ufrrj-selecao-de-propostas-para-composicao-do-projeto-institucional-da-ufrrj-para-participacao-no-programa-ciclos-de-saberes-e-conhecimentos-tradicionais-populares-e-da/",
+      "publishedAt": "2026-10-05T17:14:39",
+      "status": "Encerrado",
+      "deadline": "2026-10-24",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_ec3b3f7803ef",
+      "title": "Conheça o laboratório: RuminaLab",
+      "summary": "O RuminaLab é um laboratório de incubação in vitro e avaliação de alimentos para ruminantes. O laboratório tem como objetivo desenvolver atividades …",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/29/conheca-o-laboratorio-ruminalab/",
+      "publishedAt": "2026-09-29T15:17:09",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_d9321ffa1440",
+      "title": "Edital nº 75/2026 – Proext – PROCESSO SELETIVO SIMPLIFICADO PARA SELEÇÃO DE APOIO TÉCNICO PARA O PROJETO CORAL DA UFRRJ",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ), por meio da Pró-Reitoria de Extensão (PROEXT), no uso de suas atribuições legais, torna pública a abertura de inscrições para o Processo Seletivo Simplificado…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-29/",
+      "publishedAt": "2026-09-28T17:51:40",
+      "status": "Encerrado",
+      "deadline": "2026-11-11",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_46db1cb0351f",
+      "title": "Edital de Chamamento Público- Rede multidisciplinar de atenção a mães e familiares vítimas de desaparecimentos forçados e da violência de estado na baixada fluminense",
+      "summary": "EDITAL RETIFICADO EM 14/10/2026 Número de identificação do programa na trasnferegov: 2624920260003",
+      "url": "https://portal.ufrrj.br/edital_chamamento_publico/",
+      "publishedAt": "2026-09-25T10:27:39",
+      "status": "Encerrado",
+      "deadline": "2026-12-01",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_541a21dda8de",
+      "title": "Edital Nº 74/2026 – PROEXT/UFRRJ – CHAMADA PARA APRESENTAÇÃO DE TRABALHOS ORAIS NOS PAINÉISTEMÁTICOS DA SCNT 2026",
+      "summary": "O presente edital tem como objetivo selecionar trabalhos de extensão universitária, desenvolvidos por equipes de docentes, técnicos administrativos e discentes do CTUR, de graduação ou pós-graduação da UFRRJ, para…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-31/",
+      "publishedAt": "2026-09-24T17:21:01",
+      "status": "Encerrado",
+      "deadline": "2026-10-30",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_bf27ae1716f4",
+      "title": "EDITAL nº 72/2026 – SNCT/PROEXT – CHAMAMENTO PÚBLICO VISANDO A EXPLORAÇÃO COMERCIAL E FORNECIMENTO DE APOIO ESTRUTURAL PARA A REALIZAÇÃO DA SNCT 2026",
+      "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o presente Edital, que tem por finalidade o credenciamento de interessado, por meio de pagamento, para autorização de uso…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-30/",
+      "publishedAt": "2026-09-24T17:18:55",
+      "status": "Encerrado",
+      "deadline": "2026-10-31",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_b73b8681ece5",
+      "title": "Resultado final da seleção pública para concessão de bolsas de apoio técnico-acadêmico referente ao projeto “Comunica Corin”",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (Proaes) torna público o resultado final referente ao Edital 22/2026-PDAI/PROAES/UFRRJ para concessão de 02 (duas) bolsas de apoio técnico-acadêmico, e compor cadastro de reserva…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-27/",
+      "publishedAt": "2026-09-24T10:28:09",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_45d9183020fb",
+      "title": "EDITAL Nº 73/2026 – PROEXT/UFRRJ e SMTCJ/PMS– Edital de Reconhecimento do Mérito Cultural aos Mestres e às Mestras dos Saberes Tradicionais e da Cultura Popular de Seropédica, RJ.",
+      "summary": "A Pró-Reitoria de Extensão (PROEXT) em parceria com a Prefeitura Municipal de Seropédica, por meio da Secretaria Municipal de Turismo, Cultura e Juventude (SMTCJ), torna público o presente Edital de Reconhecimento de…",
+      "url": "https://portal.ufrrj.br/merito_cultural_aos_mestres/",
+      "publishedAt": "2026-09-23T18:04:58",
+      "status": "Vigente",
+      "deadline": "2026-12-31",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_0257b1a76f91",
+      "title": "Divulgado resultado final da seleção para o Projeto Cuidoteca/Programa Mulheres Mil",
+      "summary": "O Projeto Cuidoteca/Programa Mulheres Mil divulgou o resultado final de sua seleção (edital 11/2026). As vagas são para atuar como Agente de Cuidados no atendimento de crianças na Cuidoteca/Mulheres Mil, sendo…",
+      "url": "https://portal.ufrrj.br/divulgado-resultado-final-da-selecao-para-o-projeto-cuidoteca-programa-mulheres-mil/",
+      "publishedAt": "2026-09-23T11:28:25",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_213ee9d21c71",
+      "title": "Edital nº 70/2026 PROEXT – Seleção de bolsistas do projeto Uniesporte – Instrutores de Lutas",
+      "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a abertura do Edital nº 70/2026, destinado à seleção de bolsistas para atuação como instrutores de modalidades…",
+      "url": "https://portal.ufrrj.br/selecao-de-bolsistas-do-projeto-uniesporte/",
+      "publishedAt": "2026-09-23T09:13:19",
+      "status": "Encerrado",
+      "deadline": "2026-10-02",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_7acb169e9992",
+      "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 368 dias",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
+      "publishedAt": "2026-09-23",
+      "status": "Vigente",
+      "deadline": "2027-12-11",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_c4428f9b2a25",
+      "title": "Qualifica Rural disponibiliza cursos gratuitos",
+      "summary": "O QualificaRural é um projeto pela Universidade Federal Rural do Rio de Janeiro em parceria com a Fundação Centro de Ciências e …",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/22/qualifica-rural-disponibiliza-cursos-gratuitos/",
+      "publishedAt": "2026-09-22T11:14:04",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_8afa3ac41d0d",
+      "title": "Conheça o projeto: Aprendendo com a água: aquaponia como ferramenta pedagógica interdisciplinar",
+      "summary": "O projeto de aquaponia utiliza um sistema integrado de produção de peixes, camarões e plantas como ferramenta pedagógica para trabalhar conteúdos relacionados …",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/22/conheca-o-projeto-aprendendo-com-a-agua-aquaponia-como-ferramenta-pedagogica-interdisciplinar/",
+      "publishedAt": "2026-09-22T10:16:36",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_172b48b0f0e6",
+      "title": "EDITAL DE ABERTURA DE INSCRIÇÕES Nº 01/2026 PARA O MESTRADO PROFISSIONAL EM EDUCAÇÃO INCLUSIVA EM REDE NACIONAL (Profei) PARA INGRESSO EM 2027",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ) integra a rede de Instituições de Ensino Superior associadas ao Mestrado Profissional em Educação Inclusiva em Rede Nacional (Profei), que lançou o Edital de…",
+      "url": "https://portal.ufrrj.br/edital-de-abertura-de-inscricoes-no-01-2026-para-o-mestrado-profissional-em-educacao-inclusiva-em-rede-nacional-profei-para-ingresso-em-2027/",
+      "publishedAt": "2026-09-21T12:51:19",
+      "status": "Encerrado",
+      "deadline": "2026-10-06",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_43984e4a2155",
+      "title": "VII RAIDTec na UFRRJ destaca inovação e potencial tecnológico em apresentações orais",
+      "summary": "As apresentações orais do Programa Institucional de Bolsas de Iniciação em Desenvolvimento Tecnológico e Inovação (PIBITI) da VII Reunião Anual de Iniciação em Desenvolvimento Tecnológico e Inovação (RAIDTec) foram…",
+      "url": "https://portal.ufrrj.br/vii-raidtec-na-ufrrj-destaca-inovacao-e-potencial-tecnologico-em-apresentacoes-orais/",
+      "publishedAt": "2026-09-21T10:13:46",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_22c92a907d92",
+      "title": "Mostra tecnológica reúne projetos de inovação desenvolvidos por estudantes da UFRRJ",
+      "summary": "Evento reuniu pesquisas de iniciação científica e tecnológica, protótipos e uma competição de pitches com projetos desenvolvidos por estudantes da Universidade No corredor do Salão Azul, Pavilhão Central (P1), pôsteres…",
+      "url": "https://portal.ufrrj.br/mostra-tecnologica-reune-projetos-de-inovacao-desenvolvidos-por-estudantes-da-ufrrj/",
+      "publishedAt": "2026-09-21T10:04:30",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_e82a36abd14b",
+      "title": "Convocação de docentes para participarem da eleição de representantes da CPPD",
+      "summary": "Setor: Institucional",
+      "url": "https://portal.ufrrj.br/convocacao-de-docentes-para-participarem-da-eleicao-de-representantes-da-cppd/",
+      "publishedAt": "2026-09-21",
+      "status": "",
+      "deadline": "",
+      "source": "UFRRJ",
+      "sources": [
+        "UFRRJ"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_2079058e10bb",
+      "title": "Edital 07/2026 PROPPG-UFRRJ – Programa de Iniciação Científica Voluntária – PICV",
+      "summary": "A Coordenação de Pesquisa da Pró-Reitoria de Pesquisa e Pós-Graduação (PROPPG) torna público o Edital 07/2026 PROPPG-UFRRJ – Edital do Programa de Iniciação Científica Voluntária – PICV, para o período de novembro/2026…",
+      "url": "https://portal.ufrrj.br/edital-07-2026-proppg-ufrrj-programa-de-iniciacao-cientifica-voluntaria-picv/",
+      "publishedAt": "2026-09-18T21:01:16",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG",
+        "UFRRJ"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_e4763a69bbfe",
+      "title": "Edital nº 71/2026 – Proext – Inscrição e seleção de discentes para atividades do projeto “Rede multidisciplinar de atenção a mães e familiares vítimas de desaparecimentos forçados e da violência de estado na baixada fluminense”",
+      "summary": "Setor: Extensão • Período: 21/09/2026 a 19/10/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-24/",
+      "publishedAt": "2026-09-18T16:03:24",
+      "status": "Encerrado",
+      "deadline": "2026-10-19",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_052cf90d2304",
+      "title": "Abertura da RAIDTec 2026 debate como transformar conhecimento em tecnologia",
+      "summary": "RAIDTec reuniu pesquisadores para discutir caminhos para o desenvolvimento e a inovação. O Salão Azul da Universidade Federal Rural do Rio de Janeiro (UFRRJ) recebeu, nesta quinta-feira (17/09), a abertura da VII…",
+      "url": "https://portal.ufrrj.br/abertura-da-raidtec-2026-debate-como-transformar-conhecimento-em-tecnologia/",
+      "publishedAt": "2026-09-18T09:07:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_739d1e400bc3",
+      "title": "Sessão de pôsteres movimenta P1 no terceiro dia da RAIC",
+      "summary": "A sessão de pôsteres de PIBIC-Ensino Médio, Engenharias e Multidisciplinar da XIII Reunião Anual de Iniciação Científica (RAIC) foi apresentada na manhã desta quarta-feira (16/09), no Pavilhão Central (P1) da…",
+      "url": "https://portal.ufrrj.br/sessao-de-posteres-movimenta-p1-no-terceiro-dia-da-raic/",
+      "publishedAt": "2026-09-17T09:26:33",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_ac2dc5e66652",
+      "title": "Conheça a: Liga Acadêmica de Nutrição Animal | LINUTRI",
+      "summary": "A Liga Acadêmica de Nutrição Animal (LINUTRI ) é uma iniciativa vinculada ao Instituto de Zootecnia da UFRRJ que tem como missão …",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/16/conheca-a-liga-academica-de-nutricao-animal-linutri/",
+      "publishedAt": "2026-09-16T16:59:38",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_84202ef96b4d",
+      "title": "UFRRJ dá início à programação da RAIC e RAIDTec 2026",
+      "summary": "XIII Reunião Anual de Iniciação Científica e VII Reunião Anual de Iniciação em Desenvolvimento Tecnológico e Inovação acontecem até 18 de setembro, nos câmpus de Seropédica, Nova Iguaçu e Três Rios A Universidade…",
+      "url": "https://portal.ufrrj.br/ufrrj-da-inicio-a-programacao-da-raic-e-raidtec-2026/",
+      "publishedAt": "2026-09-14T18:07:19",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_be1e03f46a30",
+      "title": "Divulgada lista de inscrições homologadas para o Projeto Cuidoteca/Programa Mulheres Mil",
+      "summary": "O processo seletivo do Projeto Cuidoteca/Programa Mulheres Mil divulgou a lista de candidatos com inscrições homologadas, além de uma retificação no cronograma (confira abaixo). As vagas são para atuar como Agente de…",
+      "url": "https://portal.ufrrj.br/divulgada-lista-de-inscricoes-homologadas-para-o-projeto-cuidoteca-programa-mulheres-mil/",
+      "publishedAt": "2026-09-14T18:00:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_47c23cc4b560",
+      "title": "Vem aí a quarta edição do Simpósio Fluminense de Ciência Animal",
+      "summary": "O Instituto de Zootecnia (IZ/UFRRJ) convida a comunidade acadêmica, técnica e profissional para o IV Simpósio Fluminense de Ciência Animal (SFCA), que …",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/14/vem-ai-a-quarta-edicao-do-simposio-fluminense-de-ciencia-animal/",
+      "publishedAt": "2026-09-14T14:11:31",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_ec58bb221897",
+      "title": "Inscrições abertas para bolsas de apoio técnico para atuar junto ao projeto Produção Vegetal e Sustentabilidade Universitária",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (PROAES) torna público o lançamento do Edital Nº 23/2026 – PROAES/UFRRJ e convoca os(as) discentes regularmente matriculados(as) nos seguintes cursos de graduação presencial do…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-21/",
+      "publishedAt": "2026-09-14T13:22:16",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_ca729a158636",
+      "title": "SFCA 2026 A",
+      "summary": "",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/11/sfca-2026-a/",
+      "publishedAt": "2026-09-11T17:35:57",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_e3cfa93c7cde",
+      "title": "SFCA 2026",
+      "summary": "",
+      "url": "https://institutos.ufrrj.br/iz/2026/09/11/sfca-2026/",
+      "publishedAt": "2026-09-11T17:32:25",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_9fdf6bddc43f",
+      "title": "Edital nº69/2026 – Proext/Prograd/Proppgi – Chamada para proposta de “circuitos escolares” dos institutos ou Ctur da UFRRJ na SNCT",
+      "summary": "Setor: Extensão • Período: 11/09/2026 a 30/10/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-19/",
+      "publishedAt": "2026-09-11T15:59:25",
+      "status": "Encerrado",
+      "deadline": "2026-10-30",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_e88a7bd4f4d3",
+      "title": "XIII RAIC e VII RAIDTec começam na segunda-feira (14)",
+      "summary": "Evento reúne atividades de iniciação científica e tecnológica entre os dias 14 e 18 de setembro, nos câmpus Seropédica, Nova Iguaçu e Três Rios A Universidade Federal Rural do Rio de Janeiro (UFRRJ) promove, a partir…",
+      "url": "https://portal.ufrrj.br/xiii-raic-e-vii-raidtec-comecam-na-proxima-segunda-feira-14/",
+      "publishedAt": "2026-09-11T10:56:41",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_cbf24c8d1a96",
+      "title": "Edital nº 53/2026 – Proext/UFRRJ – Seleção de bolsista para atuação em projeto de apoio a mães e familiares vítimas de desaparecimentos forçados e violência de Estado",
+      "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o processo de inscrição e seleção de discente para atuação no projeto “Rede Multidisciplinar de Atenção a Mães e…",
+      "url": "https://portal.ufrrj.br/edital-no-53-2026-proext-ufrrj-selecao-de-bolsista-para-atuacao-em-projeto-de-apoio-a-maes-e-familiares-vitimas-de-desaparecimentos-forcados-e-violencia-de-estado-2/",
+      "publishedAt": "2026-09-10T10:02:16",
+      "status": "Encerrado",
+      "deadline": "2026-10-01",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_4de2a61c331a",
+      "title": "Edital nº 68/2026 – PROEXT – Inscrição e seleção de bolsista para cadastro para atuar em ações de extensão do DEL/PROEXT/UFRRJ",
+      "summary": "Setor: Extensão • Período: 08/09/2026 a 18/09/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-14/",
+      "publishedAt": "2026-09-09T18:40:06",
+      "status": "Encerrado",
+      "deadline": "2026-09-18",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_bd2be6821f60",
+      "title": "Edital nº66/2026 – Proext – Inscrição e seleção de bolsista graduando para cadastro de reserva do projeto Rio em Movimento",
+      "summary": "Setor: Extensão • Período: 08/09/2026 a 18/09/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-11/",
+      "publishedAt": "2026-09-08",
+      "status": "Encerrado",
+      "deadline": "2026-09-18",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_2bc4ad860cdf",
+      "title": "Edital nº64/2026 – PROEXT/UFRRJ – Seleção de bolsista para atuar no projeto de extensão “Acredita no primeiro passo – Japeri”",
+      "summary": "Setor: Extensão • Período: 09/09/2026 a 23/09/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-8/",
+      "publishedAt": "2026-09-08",
+      "status": "Encerrado",
+      "deadline": "2026-09-23",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_d3f5c2db711d",
+      "title": "Edital nº 67/2026 – Proext – Inscrição e seleção de bolsista graduando para o projeto Rio Esporte",
+      "summary": "Setor: Extensão • Período: 08/09/2026 a 18/09/2026",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-9/",
+      "publishedAt": "2026-09-08",
+      "status": "Encerrado",
+      "deadline": "2026-09-18",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_1fa23c245202",
+      "title": "Bolsista PIBIC da UFRRJ apresenta pesquisa no 24º Congresso Brasileiro de Direito Internacional",
+      "summary": "O estudante Lucas Paulo Tavares Rodrigues de Oliveira, aluno do curso de Direito da Universidade Federal Rural do Rio de Janeiro (UFRRJ), e bolsista do Programa Institucional de Bolsas de Iniciação Científica (PIBIC)…",
+      "url": "https://portal.ufrrj.br/bolsista-pibic-apresenta-pesquisa/",
+      "publishedAt": "2026-09-03T14:08:31",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV"
+      ]
+    },
+    {
+      "id": "ufrrj_d0f5897ec0c4",
+      "title": "Edital nº 58/2026 – PROEXT/IGEO – Seleção para bolsistas de apoio técnico profissional à pesquisa na UFRRJ – Projeto Exxon_CCS",
+      "summary": "Setor: Extensão • Período: 04/09/2026 a 01/10/2026",
+      "url": "https://portal.ufrrj.br/edital-n582026/",
+      "publishedAt": "2026-09-02",
+      "status": "Encerrado",
+      "deadline": "2026-10-01",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_3465d0f396f6",
+      "title": "PIBIC, PIBIC-EM e PIBITI 2025-2026: prazo para envio do relatório final é prorrogado até 2 de setembro",
+      "summary": "Prorrogação ocorre em razão de intercorrências no SIGAA-UFRRJ durante o final de semana A Coordenadoria de Pesquisa (CoPesq) informa a prorrogação, por 48 horas, do prazo para submissão do relatório final dos programas…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-2/",
+      "publishedAt": "2026-08-31T15:50:36",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_2a16880f1f72",
+      "title": "Edital nº 63/2026 -PROEXT – Inscrição e seleção de discentes voluntários para o Hotel Escola",
+      "summary": "Setor: Extensão • Período: 31/08/2026 a 14/09/2026",
+      "url": "https://portal.ufrrj.br/edital632026-proext/",
+      "publishedAt": "2026-08-31",
+      "status": "Encerrado",
+      "deadline": "2026-09-14",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_452c5458beea",
+      "title": "Indicações para o Prêmio “Mulheres Cientistas da UFRRJ” – Edição 2026",
+      "summary": "A Pró-Reitoria de Pesquisa, Pós-Graduação e Inovação (PROPPGI) convida os Programas de Pós-Graduação da Universidade Federal Rural do Rio de Janeiro a participarem da primeira edição do Prêmio “Mulheres Cientistas da…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-3/",
+      "publishedAt": "2026-08-26T15:54:17",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_72118ad3334b",
+      "title": "Edital nº 62/2026 – CCS/PROEXT/PROGRAD – Bolsas de Treinamento e Capacitação em Apoio Técnico a Projetos Acadêmicos",
+      "summary": "Setor: Extensão • Período: 26/08/2026 a 11/09/2026",
+      "url": "https://portal.ufrrj.br/edital-bolsista-comunicacao/",
+      "publishedAt": "2026-08-26",
+      "status": "Encerrado",
+      "deadline": "2026-09-11",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_356454def402",
+      "title": "Edital nº 61/2026 – PROEXT/UFRRJ – Seleção pública simplificada de bolsistas estagiários(as) de graduação em ciências econômicas para atuarem no projeto de extensão “qualificação profissional e cidadania para o município de Nova Iguaçu”",
+      "summary": "Setor: Extensão • Período: 28/08/2026 a 15/09/2026",
+      "url": "https://portal.ufrrj.br/edital-no-61-proext-ufrrj-selecao-publica-simplificada-de-bolsistas-estagiarios/",
+      "publishedAt": "2026-08-26",
+      "status": "Encerrado",
+      "deadline": "2026-09-15",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_a74ae620cdee",
+      "title": "Edital nº 60/2026 – PROEXT/UFRRJ – Chamada para cadastro de ações extensionistas de curta duração para a curricularização da extensão",
+      "summary": "Setor: Extensão • Período: 17/08/2026 a 04/12/2026",
+      "url": "https://portal.ufrrj.br/edital-no-60-2026-proext-ufrrj-chamada-para-cadastro-de-acoes-extensionistas-de-curta-duracao-para-a-curricularizacao-da-extensao/",
+      "publishedAt": "2026-08-17",
+      "status": "Encerrado",
+      "deadline": "2026-12-04",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_dc2df1f22341",
+      "title": "Edital nº 59/2026 – PROEXT/UFRRJ – Chamada para cadastro de Programas e Projetos de Curricularização da Extensão",
+      "summary": "Setor: Extensão",
+      "url": "https://portal.ufrrj.br/edital-no-59-2026-proext-ufrrj-chamada-para-cadastro-de-programas-e-projetos-de-curricularizacao-da-extensao/",
+      "publishedAt": "2026-08-17",
+      "status": "",
+      "deadline": "",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_dae05ad9a275",
+      "title": "Edital nº 57/2026 – PROEXT/PROGRAD – Apoio à curricularização da extensão nos cursos de graduação por meio de atividades autônomas",
+      "summary": "Setor: Extensão",
+      "url": "https://portal.ufrrj.br/edital-no-57-2026-proext-prograd-curricularizacao-da-extensao-nos-cursos-de-graduacao/",
+      "publishedAt": "2026-08-17",
+      "status": "",
+      "deadline": "",
+      "source": "PROEXT",
+      "sources": [
+        "PROEXT",
+        "UFRRJ"
+      ],
+      "tags": [
+        "Extensão (BIEXT)",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_dba7592b6892",
+      "title": "PIBIC e PIBIC-Af – 2026: Resultado Final",
+      "summary": "A PROPPG divulga a classificação final do processo de seleção do Programa Institucional de Bolsas de Iniciação Científica – PIBIC (PIBIC e PIBIC-Af). Lembramos que todo o processo de indicação de bolsistas PIBIC e…",
+      "url": "https://portal.ufrrj.br/pibic-e-pibic-af-2026-resultado-final/",
+      "publishedAt": "2026-08-14T18:41:06",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_83bc3e3c1bcb",
+      "title": "Edital PIBIC-EM 2026: Resultado Final",
+      "summary": "A PROPPG divulga o resultado final do processo de seleção do Programa Institucional de Bolsa de Iniciação Científica – Ensino Médio (PIBIC-EM) – EDITAL Nº 03/2026 PROPPG/UFRRJ. Lembramos que todo o processo de…",
+      "url": "https://portal.ufrrj.br/edital-pibic-em-2026-resultado-final/",
+      "publishedAt": "2026-08-14T18:39:09",
+      "status": "",
+      "deadline": "",
+      "source": "PROPPG",
+      "sources": [
+        "PROPPG"
+      ],
+      "tags": [
+        "IC / PIBIC / PIBITI / PICV",
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_4d9ac1e3522c",
+      "title": "Departamento de Produção Animal torna público edital para monitoria",
+      "summary": "O Departamento de Produção Animal (DPA) do Instituto de Zootecnia (IZ) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) faz saber …",
+      "url": "https://institutos.ufrrj.br/iz/2026/08/13/departamento-de-producao-animal-torna-publico-edital-para-monitoria/",
+      "publishedAt": "2026-08-13T13:26:15",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Monitoria",
+        "Zootecnia",
+        "Editais"
+      ]
+    }
+  ]
+}
