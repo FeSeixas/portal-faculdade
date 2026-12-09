@@ -13,6 +13,76 @@
     ST.state.activeTab = tabName;
     Storage.saveState();
     renderAll();
+
+    // Centraliza autenticação Google e sincronização com Firestore no storage.js
+    Storage.onSyncStateChange(renderAuthControls);
+    Storage.initFirebaseSync();
+  }
+
+  function renderAuthControls(snapshot) {
+    const info = snapshot || (typeof Storage.getCloudSnapshot === "function" ? Storage.getCloudSnapshot() : null);
+    if (!info) return;
+
+    const btnGoogle = document.getElementById("btnAuthGoogle");
+    const btnGoogleLabel = document.getElementById("btnAuthGoogleLabel");
+    const userChip = document.getElementById("authUserChip");
+    const avatarEl = document.getElementById("authUserAvatar");
+    const initialEl = document.getElementById("authUserInitial");
+    const nameEl = document.getElementById("authUserName");
+    const btnSignOut = document.getElementById("btnAuthSignOut");
+    const syncWrap = document.getElementById("syncStatusWrap");
+
+    if (syncWrap) {
+      syncWrap.classList.toggle("is-retryable", info.syncStatus === "error");
+    }
+
+    if (info.user) {
+      if (btnGoogle) btnGoogle.classList.add("hidden");
+      if (userChip) {
+        userChip.classList.remove("hidden");
+        const fullLabel = info.user.displayName && info.user.email
+          ? info.user.displayName + " (" + info.user.email + ")"
+          : (info.user.displayName || info.user.email || "Conta Google");
+        userChip.title = "Conectado como " + fullLabel;
+      }
+
+      const rawName = (info.user.displayName || "").trim();
+      const firstName = rawName
+        ? rawName.split(/\s+/)[0]
+        : (info.user.email ? info.user.email.split("@")[0] : "Conta");
+      const initial = (firstName.charAt(0) || "G").toUpperCase();
+
+      if (nameEl) nameEl.textContent = firstName;
+      if (initialEl) initialEl.textContent = initial;
+
+      if (avatarEl && initialEl) {
+        if (info.user.photoURL) {
+          if (avatarEl.getAttribute("src") !== info.user.photoURL) {
+            avatarEl.src = info.user.photoURL;
+          }
+          avatarEl.classList.remove("hidden");
+          initialEl.classList.add("hidden");
+        } else {
+          avatarEl.removeAttribute("src");
+          avatarEl.classList.add("hidden");
+          initialEl.classList.remove("hidden");
+        }
+      }
+
+      if (btnSignOut) {
+        btnSignOut.disabled = Boolean(info.authBusy);
+        btnSignOut.textContent = info.authBusy ? "Saindo..." : "Sair";
+      }
+    } else {
+      if (userChip) userChip.classList.add("hidden");
+      if (btnGoogle) {
+        btnGoogle.classList.remove("hidden");
+        btnGoogle.disabled = Boolean(info.authBusy);
+      }
+      if (btnGoogleLabel) {
+        btnGoogleLabel.textContent = info.authBusy ? "Entrando..." : "Entrar com Google";
+      }
+    }
   }
 
   function renderTopbar() {
@@ -554,6 +624,33 @@
     // Backup buttons
     document.getElementById("btnExportPortal").addEventListener("click", () => Storage.exportPortalJson());
 
+    // Firebase Auth & Sync header controls
+    const btnAuthGoogle = document.getElementById("btnAuthGoogle");
+    if (btnAuthGoogle) {
+      btnAuthGoogle.addEventListener("click", () => Storage.signInWithGoogle());
+    }
+    const btnAuthSignOut = document.getElementById("btnAuthSignOut");
+    if (btnAuthSignOut) {
+      btnAuthSignOut.addEventListener("click", () => Storage.signOutGoogle());
+    }
+    const avatarEl = document.getElementById("authUserAvatar");
+    const initialEl = document.getElementById("authUserInitial");
+    if (avatarEl && initialEl) {
+      avatarEl.addEventListener("error", () => {
+        avatarEl.classList.add("hidden");
+        initialEl.classList.remove("hidden");
+      });
+    }
+    const syncWrap = document.getElementById("syncStatusWrap");
+    if (syncWrap) {
+      syncWrap.addEventListener("click", () => {
+        const snap = Storage.getCloudSnapshot();
+        if (snap && snap.syncStatus === "error" && snap.user) {
+          Storage.pushStateToCloud({ force: true, silent: false });
+        }
+      });
+    }
+
     document.getElementById("btnImportPortal").addEventListener("click", () => {
       const input = document.getElementById("importPortalFileInput");
       input.value = "";
@@ -590,6 +687,10 @@
     App.TabTransport.initStaticModalListeners();
 
     renderAll();
+
+    // Centraliza autenticação Google e sincronização com Firestore no storage.js
+    Storage.onSyncStateChange(renderAuthControls);
+    Storage.initFirebaseSync();
   }
 
   App.setActiveTab = setActiveTab;

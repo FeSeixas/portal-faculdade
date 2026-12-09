@@ -6,6 +6,18 @@
 
   const STORAGE_KEY = "portal_faculdade_v1";
   const LEGACY_STORAGE_KEY = "calculadora_medias_v1";
+  const SYNC_META_KEY = "portal_faculdade_sync_meta_v1";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDYIYU0J2Ce8aVs0i0Nxktwz02PgCVs8wc",
+    authDomain: "portal-faculdade-cad70.firebaseapp.com",
+    projectId: "portal-faculdade-cad70",
+    storageBucket: "portal-faculdade-cad70.firebasestorage.app",
+    messagingSenderId: "1002486519890",
+    appId: "1:1002486519890:web:a9f68776cb9e066940278b"
+  };
+
+  const CLOUD_WRITE_DEBOUNCE_MS = 700;
 
   // ============================
   // Default Transport & UFRRJ Holidays (2026 & 2027)
@@ -519,8 +531,202 @@
   }
 
   // ============================
-  // Persistence
+  // Persistence (localStorage + Firebase Auth & Cloud Firestore)
   // ============================
+  let firebaseAuth = null;
+  let firebaseDb = null;
+  let cloudSaveTimer = null;
+  let syncSessionSeq = 0;
+  let cloudSyncPaused = false;
+  let lastUploadedPayloadJson = "";
+  let explicitSignInPending = false;
+  const syncListeners = [];
+
+  const syncMeta = {
+    localUpdatedAt: 0,
+    lastSyncedUid: null,
+    lastSyncedAt: 0,
+    pendingCloudSync: false
+  };
+
+  const cloudState = {
+    sdkAvailable: false,
+    initialized: false,
+    authReady: false,
+    authBusy: false,
+    user: null,
+    syncStatus: "local", // "local" | "syncing" | "synced" | "offline" | "error"
+    syncText: "Local • Salvo automaticamente",
+    syncTitle: "Dados salvos localmente no navegador",
+    lastError: null
+  };
+
+  function formatTimeHHMM(dateInput) {
+    const dt = dateInput instanceof Date ? dateInput : new Date(dateInput || Date.now());
+    if (!Number.isFinite(dt.getTime())) return "";
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    return hh + ":" + mm;
+  }
+
+  function loadSyncMeta() {
+    try {
+      const raw = localStorage.getItem(SYNC_META_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+      syncMeta.localUpdatedAt = Number.isFinite(Number(parsed.localUpdatedAt)) ? Number(parsed.localUpdatedAt) : 0;
+      syncMeta.lastSyncedUid = typeof parsed.lastSyncedUid === "string" && parsed.lastSyncedUid.trim() ? parsed.lastSyncedUid.trim() : null;
+      syncMeta.lastSyncedAt = Number.isFinite(Number(parsed.lastSyncedAt)) ? Number(parsed.lastSyncedAt) : 0;
+      syncMeta.pendingCloudSync = Boolean(parsed.pendingCloudSync);
+    } catch (err) {
+      // Ignore malformed sync meta
+    }
+  }
+
+  function saveSyncMeta() {
+    try {
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta));
+    } catch (err) {
+      // Ignore localStorage quota/availability errors for meta
+    }
+  }
+
+  function getCloudSnapshot() {
+    return {
+      sdkAvailable: cloudState.sdkAvailable,
+      initialized: cloudState.initialized,
+      authReady: cloudState.authReady,
+      authBusy: cloudState.authBusy,
+      user: cloudState.user ? Object.assign({}, cloudState.user) : null,
+      syncStatus: cloudState.syncStatus,
+      syncText: cloudState.syncText,
+      syncTitle: cloudState.syncTitle,
+      lastError: cloudState.lastError,
+      pendingCloudSync: syncMeta.pendingCloudSync
+    };
+  }
+
+  function renderSyncStatusDom() {
+    const wrap = document.getElementById("syncStatusWrap");
+    const textEl = document.getElementById("saveStatusText");
+    if (wrap) {
+      wrap.setAttribute("data-sync-state", cloudState.syncStatus);
+      wrap.title = cloudState.syncTitle || cloudState.syncText;
+    }
+    if (textEl) {
+      textEl.textContent = cloudState.syncText;
+    }
+  }
+
+  function notifySyncListeners() {
+    renderSyncStatusDom();
+    const snapshot = getCloudSnapshot();
+    syncListeners.forEach(fn => {
+      try {
+        fn(snapshot);
+      } catch (err) {
+        console.error("Erro em listener de sincronização:", err);
+      }
+    });
+  }
+
+  function setSyncStatus(status, text, title, errorObj) {
+    cloudState.syncStatus = status;
+    cloudState.syncText = text;
+    cloudState.syncTitle = title || text;
+    cloudState.lastError = errorObj || null;
+    notifySyncListeners();
+  }
+
+  function onSyncStateChange(listener) {
+    if (typeof listener !== "function") return () => {};
+    syncListeners.push(listener);
+    try {
+      listener(getCloudSnapshot());
+    } catch (err) {
+      console.error("Erro ao inicializar listener de sincronização:", err);
+    }
+    return () => {
+      const idx = syncListeners.indexOf(listener);
+      if (idx >= 0) syncListeners.splice(idx, 1);
+    };
+  }
+
+  function isCloudAuthenticated() {
+    return Boolean(cloudState.initialized && firebaseDb && cloudState.user && cloudState.user.uid);
+  }
+
+  function getUserStateDocRef(uid) {
+    // Respeita a regra de segurança do Firestore configurada em users/{userId}/...
+    return firebaseDb.collection("users").doc(uid).collection("portal").doc("state");
+  }
+
+  function buildPersistableStatePayload() {
+    ensureValidSelections();
+    return JSON.parse(JSON.stringify({
+      version: 1,
+      activeTab: state.activeTab,
+      activeSemesterId: state.activeSemesterId,
+      selectedGradeSubjectId: state.selectedGradeSubjectId,
+      lastBackupAt: state.lastBackupAt,
+      semesters: state.semesters,
+      transport: state.transport
+    }));
+  }
+
+  function writeLocalCacheOnly() {
+    ensureValidSelections();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (err) {
+      console.error("Erro ao salvar localStorage:", err);
+      U.showToast("Não foi possível salvar no navegador (localStorage indisponível).", "error");
+      return false;
+    }
+  }
+
+  function applyPortalPayloadToState(parsed) {
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.semesters)) {
+      return false;
+    }
+    const semesters = parsed.semesters.map(sanitizeSemester).filter(Boolean);
+    state.semesters = semesters;
+    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport"];
+    state.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "semesters";
+    state.activeSemesterId = parsed.activeSemesterId || null;
+    state.selectedGradeSubjectId = parsed.selectedGradeSubjectId || null;
+    state.lastBackupAt = typeof parsed.lastBackupAt === "string" && Number.isFinite(new Date(parsed.lastBackupAt).getTime())
+      ? parsed.lastBackupAt
+      : null;
+    state.transport = parsed.transport ? sanitizeTransport(parsed.transport) : createDefaultTransportState();
+    ensureValidSelections();
+    return true;
+  }
+
+  function extractCloudTimestampMs(cloudData) {
+    if (!cloudData || typeof cloudData !== "object") return 0;
+    if (Number.isFinite(Number(cloudData.updatedAt)) && Number(cloudData.updatedAt) > 0) {
+      return Number(cloudData.updatedAt);
+    }
+    if (cloudData.serverUpdatedAt && typeof cloudData.serverUpdatedAt.toMillis === "function") {
+      return cloudData.serverUpdatedAt.toMillis();
+    }
+    if (typeof cloudData.updatedAtIso === "string") {
+      const ms = new Date(cloudData.updatedAtIso).getTime();
+      if (Number.isFinite(ms)) return ms;
+    }
+    return 0;
+  }
+
+  function clearCloudSaveTimer() {
+    if (cloudSaveTimer) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+    }
+  }
+
   function ensureValidSelections() {
     if (!state.semesters.length) {
       state.activeSemesterId = null;
@@ -540,48 +746,581 @@
   }
 
   function loadState() {
+    loadSyncMeta();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         state.transport = createDefaultTransportState();
+        renderSyncStatusDom();
         return;
       }
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.semesters)) {
+      if (!applyPortalPayloadToState(parsed)) {
         state.transport = createDefaultTransportState();
-        return;
       }
-      const semesters = parsed.semesters.map(sanitizeSemester).filter(Boolean);
-      state.semesters = semesters;
-      const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport"];
-      state.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "semesters";
-      state.activeSemesterId = parsed.activeSemesterId || null;
-      state.selectedGradeSubjectId = parsed.selectedGradeSubjectId || null;
-      state.lastBackupAt = typeof parsed.lastBackupAt === "string" && Number.isFinite(new Date(parsed.lastBackupAt).getTime())
-        ? parsed.lastBackupAt
-        : null;
-      state.transport = parsed.transport ? sanitizeTransport(parsed.transport) : createDefaultTransportState();
-      ensureValidSelections();
     } catch (err) {
       console.error("Erro ao carregar localStorage do portal:", err);
       state.transport = createDefaultTransportState();
     }
+    renderSyncStatusDom();
+  }
+
+  async function pushStateToCloud(opts) {
+    const options = opts || {};
+    clearCloudSaveTimer();
+
+    if (!isCloudAuthenticated() || cloudSyncPaused) {
+      return false;
+    }
+
+    const uid = cloudState.user.uid;
+    const sessionAtStart = syncSessionSeq;
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      syncMeta.pendingCloudSync = true;
+      saveSyncMeta();
+      setSyncStatus(
+        "offline",
+        "Offline • Pendente na nuvem",
+        "Sem conexão com a internet. Seus dados estão salvos localmente e serão enviados assim que a conexão voltar."
+      );
+      return false;
+    }
+
+    const payload = buildPersistableStatePayload();
+    const serialized = JSON.stringify(payload);
+    if (!options.force && serialized === lastUploadedPayloadJson && !syncMeta.pendingCloudSync) {
+      const hhmm = formatTimeHHMM(syncMeta.lastSyncedAt || Date.now());
+      setSyncStatus(
+        "synced",
+        "Nuvem sincronizada • " + hhmm,
+        "Sincronizado com a conta " + (cloudState.user.email || cloudState.user.displayName || "Google")
+      );
+      return true;
+    }
+
+    const nowMs = Date.now();
+    const docPayload = Object.assign({}, payload, {
+      app: "portal-faculdade",
+      updatedAt: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      serverUpdatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    setSyncStatus(
+      "syncing",
+      "Salvando na nuvem...",
+      "Enviando alterações para o Cloud Firestore..."
+    );
+
+    try {
+      await getUserStateDocRef(uid).set(docPayload);
+      if (sessionAtStart !== syncSessionSeq || !cloudState.user || cloudState.user.uid !== uid) {
+        return false;
+      }
+      lastUploadedPayloadJson = serialized;
+      syncMeta.localUpdatedAt = nowMs;
+      syncMeta.lastSyncedUid = uid;
+      syncMeta.lastSyncedAt = nowMs;
+      syncMeta.pendingCloudSync = false;
+      saveSyncMeta();
+
+      const hhmm = formatTimeHHMM(nowMs);
+      setSyncStatus(
+        "synced",
+        "Nuvem sincronizada • " + hhmm,
+        "Última sincronização na nuvem às " + hhmm + (cloudState.user.email ? " (" + cloudState.user.email + ")" : "")
+      );
+      return true;
+    } catch (err) {
+      if (sessionAtStart !== syncSessionSeq) return false;
+      console.error("Erro ao salvar no Cloud Firestore:", err);
+      syncMeta.pendingCloudSync = true;
+      saveSyncMeta();
+
+      const code = err && err.code ? String(err.code) : "";
+      const isOfflineErr = code === "unavailable" || (typeof navigator !== "undefined" && navigator.onLine === false);
+      if (isOfflineErr) {
+        setSyncStatus(
+          "offline",
+          "Offline • Pendente na nuvem",
+          "Firestore indisponível no momento. Os dados foram salvos localmente e serão reenviados automaticamente.",
+          err
+        );
+      } else {
+        setSyncStatus(
+          "error",
+          "Erro na nuvem • Salvo local",
+          "Não foi possível sincronizar com o Firestore (" + (code || "erro de rede") + "). Seus dados continuam salvos localmente.",
+          err
+        );
+        if (!options.silent) {
+          U.showToast("Não foi possível salvar na nuvem agora. Seus dados continuam salvos localmente.", "error");
+        }
+      }
+      return false;
+    }
+  }
+
+  function scheduleCloudSave() {
+    clearCloudSaveTimer();
+    if (!isCloudAuthenticated() || cloudSyncPaused) return;
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setSyncStatus(
+        "offline",
+        "Offline • Pendente na nuvem",
+        "Sem conexão com a internet. As alterações estão salvas localmente e serão sincronizadas quando voltar."
+      );
+      return;
+    }
+
+    setSyncStatus(
+      "syncing",
+      "Salvando na nuvem...",
+      "Aguardando envio automático para o Cloud Firestore..."
+    );
+
+    cloudSaveTimer = setTimeout(() => {
+      cloudSaveTimer = null;
+      pushStateToCloud({ silent: true });
+    }, CLOUD_WRITE_DEBOUNCE_MS);
   }
 
   function saveState() {
-    ensureValidSelections();
+    const ok = writeLocalCacheOnly();
+    const nowMs = Date.now();
+    syncMeta.localUpdatedAt = nowMs;
+
+    if (isCloudAuthenticated()) {
+      syncMeta.pendingCloudSync = true;
+      saveSyncMeta();
+      if (ok && !cloudSyncPaused) {
+        scheduleCloudSave();
+      }
+      return;
+    }
+
+    saveSyncMeta();
+    if (ok) {
+      const hhmm = formatTimeHHMM(nowMs);
+      setSyncStatus(
+        "local",
+        "Local • Salvo às " + hhmm,
+        "Salvo localmente no navegador às " + hhmm + ". Entre com Google para sincronizar na nuvem."
+      );
+    }
+  }
+
+  function openCloudConflictModal(user, cloudData, sessionSeq) {
+    const localCount = state.semesters.length;
+    const cloudSemesters = (Array.isArray(cloudData.semesters) ? cloudData.semesters : [])
+      .map(sanitizeSemester)
+      .filter(Boolean);
+    const cloudCount = cloudSemesters.length;
+    const cloudTs = extractCloudTimestampMs(cloudData);
+    const cloudDateLabel = cloudTs ? U.formatTimestampBr(new Date(cloudTs).toISOString(), true) : "";
+
+    cloudSyncPaused = true;
+    setSyncStatus(
+      "offline",
+      "Aguardando escolha de sincronização",
+      "Existem dados locais e dados na nuvem diferentes. Escolha como sincronizar."
+    );
+
+    U.openConfirmModal({
+      title: "Sincronizar dados locais e da nuvem",
+      bodyHtml:
+        '<p style="margin:0;">Encontramos dados salvos neste navegador e também na sua conta Google (<strong>' + U.escapeHtml(user.email || user.displayName || "Google") + '</strong>).</p>' +
+        '<div class="info-box">' +
+          '<strong>Neste navegador:</strong> ' + localCount + ' semestre(s)<br />' +
+          '<strong>Na nuvem:</strong> ' + cloudCount + ' semestre(s)' + (cloudDateLabel ? ' (atualizado em ' + U.escapeHtml(cloudDateLabel) + ')' : '') +
+        '</div>' +
+        '<p style="margin:0;color:var(--text-secondary);">Como deseja continuar?</p>',
+      buttons: [
+        {
+          label: "Usar dados da nuvem",
+          className: "btn btn-primary",
+          id: "btnCloudConflictUseCloud",
+          onClick: () => {
+            if (sessionSeq !== syncSessionSeq) return;
+            cloudSyncPaused = false;
+            applyPortalPayloadToState(cloudData);
+            resetTransientTabState();
+            writeLocalCacheOnly();
+            const payloadJson = JSON.stringify(buildPersistableStatePayload());
+            lastUploadedPayloadJson = payloadJson;
+            syncMeta.lastSyncedUid = user.uid;
+            syncMeta.lastSyncedAt = Date.now();
+            syncMeta.localUpdatedAt = cloudTs || Date.now();
+            syncMeta.pendingCloudSync = false;
+            saveSyncMeta();
+            const hhmm = formatTimeHHMM(Date.now());
+            setSyncStatus(
+              "synced",
+              "Nuvem sincronizada • " + hhmm,
+              "Dados carregados da nuvem às " + hhmm
+            );
+            if (window.PortalApp && typeof window.PortalApp.renderAll === "function") {
+              window.PortalApp.renderAll();
+            }
+            U.showToast("Dados da nuvem carregados!", "success");
+          }
+        },
+        {
+          label: "Mesclar semestres",
+          className: "btn btn-secondary",
+          id: "btnCloudConflictMerge",
+          onClick: () => {
+            if (sessionSeq !== syncSessionSeq) return;
+            cloudSyncPaused = false;
+            const localCloned = cloneSemestersWithFreshIds(state.semesters);
+            applyPortalPayloadToState(cloudData);
+            state.semesters = state.semesters.concat(localCloned);
+            resetTransientTabState();
+            ensureValidSelections();
+            writeLocalCacheOnly();
+            syncMeta.lastSyncedUid = user.uid;
+            syncMeta.localUpdatedAt = Date.now();
+            syncMeta.pendingCloudSync = true;
+            saveSyncMeta();
+            if (window.PortalApp && typeof window.PortalApp.renderAll === "function") {
+              window.PortalApp.renderAll();
+            }
+            pushStateToCloud({ force: true, silent: false }).then(ok => {
+              if (ok) U.showToast("Dados locais e da nuvem mesclados e sincronizados!", "success");
+            });
+          }
+        },
+        {
+          label: "Enviar dados locais",
+          className: "btn btn-secondary",
+          id: "btnCloudConflictUseLocal",
+          onClick: () => {
+            if (sessionSeq !== syncSessionSeq) return;
+            cloudSyncPaused = false;
+            syncMeta.lastSyncedUid = user.uid;
+            syncMeta.localUpdatedAt = Date.now();
+            syncMeta.pendingCloudSync = true;
+            saveSyncMeta();
+            pushStateToCloud({ force: true, silent: false }).then(ok => {
+              if (ok) U.showToast("Dados locais enviados para a nuvem!", "success");
+            });
+          }
+        }
+      ]
+    });
+  }
+
+  async function hydrateFromCloudForUser(user, sessionSeq) {
+    if (!user || !user.uid || !firebaseDb) return;
+
+    const wasExplicitLogin = explicitSignInPending;
+    explicitSignInPending = false;
+    cloudSyncPaused = false;
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setSyncStatus(
+        "offline",
+        "Offline • Usando cache local",
+        "Sem conexão com a internet. Os dados locais continuam disponíveis."
+      );
+      return;
+    }
+
+    setSyncStatus(
+      "syncing",
+      "Sincronizando nuvem...",
+      "Carregando dados da sua conta no Cloud Firestore..."
+    );
+
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const el = document.getElementById("saveStatusText");
-      if (el) {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        el.textContent = "Offline • Salvo às " + hh + ":" + mm;
+      const snap = await getUserStateDocRef(user.uid).get();
+      if (sessionSeq !== syncSessionSeq) return;
+
+      if (!snap.exists) {
+        // Primeiro acesso na nuvem: grava o estado atual (local ou padrão) no Firestore
+        syncMeta.lastSyncedUid = user.uid;
+        syncMeta.pendingCloudSync = true;
+        saveSyncMeta();
+        const pushed = await pushStateToCloud({ force: true, silent: !wasExplicitLogin });
+        if (pushed && wasExplicitLogin) {
+          U.showToast("Login realizado! Seus dados foram sincronizados na nuvem.", "success");
+        }
+        return;
+      }
+
+      const cloudData = snap.data();
+      const cloudTs = extractCloudTimestampMs(cloudData);
+      const cloudSemesters = (Array.isArray(cloudData.semesters) ? cloudData.semesters : [])
+        .map(sanitizeSemester)
+        .filter(Boolean);
+      const sameUser = syncMeta.lastSyncedUid === user.uid;
+      const localHasSemesters = state.semesters.length > 0;
+      const cloudHasSemesters = cloudSemesters.length > 0;
+
+      // Mesmo usuário com edições offline mais recentes pendentes -> envia para a nuvem
+      if (sameUser && syncMeta.pendingCloudSync && syncMeta.localUpdatedAt > cloudTs) {
+        const pushed = await pushStateToCloud({ force: true, silent: !wasExplicitLogin });
+        if (pushed && wasExplicitLogin) {
+          U.showToast("Alterações locais pendentes enviadas para a nuvem!", "success");
+        }
+        return;
+      }
+
+      // Primeira vez logando com esta conta neste navegador e há dados diferentes nos dois lados
+      if (!sameUser && localHasSemesters && cloudHasSemesters) {
+        const localJson = JSON.stringify(state.semesters);
+        const cloudJson = JSON.stringify(cloudSemesters);
+        if (localJson !== cloudJson) {
+          openCloudConflictModal(user, cloudData, sessionSeq);
+          return;
+        }
+      }
+
+      // Nuvem vazia mas navegador tem semestres locais -> sobe dados locais
+      if (!sameUser && localHasSemesters && !cloudHasSemesters) {
+        syncMeta.lastSyncedUid = user.uid;
+        syncMeta.pendingCloudSync = true;
+        saveSyncMeta();
+        const pushed = await pushStateToCloud({ force: true, silent: !wasExplicitLogin });
+        if (pushed && wasExplicitLogin) {
+          U.showToast("Dados locais enviados para sua conta na nuvem!", "success");
+        }
+        return;
+      }
+
+      // Caso padrão: aplica documento da nuvem e atualiza o cache do localStorage
+      if (applyPortalPayloadToState(cloudData)) {
+        resetTransientTabState();
+        writeLocalCacheOnly();
+        lastUploadedPayloadJson = JSON.stringify(buildPersistableStatePayload());
+        syncMeta.lastSyncedUid = user.uid;
+        syncMeta.lastSyncedAt = Date.now();
+        syncMeta.localUpdatedAt = cloudTs || Date.now();
+        syncMeta.pendingCloudSync = false;
+        saveSyncMeta();
+
+        const hhmm = formatTimeHHMM(Date.now());
+        setSyncStatus(
+          "synced",
+          "Nuvem sincronizada • " + hhmm,
+          "Sincronizado com " + (user.email || user.displayName || "conta Google") + " às " + hhmm
+        );
+
+        if (window.PortalApp && typeof window.PortalApp.renderAll === "function") {
+          window.PortalApp.renderAll();
+        }
+        if (wasExplicitLogin) {
+          U.showToast("Login realizado! Dados sincronizados da nuvem.", "success");
+        }
+      } else {
+        // Documento remoto sem estrutura válida -> preserva local e sincroniza
+        syncMeta.lastSyncedUid = user.uid;
+        syncMeta.pendingCloudSync = true;
+        saveSyncMeta();
+        await pushStateToCloud({ force: true, silent: true });
       }
     } catch (err) {
-      console.error("Erro ao salvar localStorage:", err);
-      U.showToast("Não foi possível salvar no navegador (localStorage indisponível).", "error");
+      if (sessionSeq !== syncSessionSeq) return;
+      console.error("Erro ao ler dados do Cloud Firestore:", err);
+      const code = err && err.code ? String(err.code) : "";
+      const isOfflineErr = code === "unavailable" || (typeof navigator !== "undefined" && navigator.onLine === false);
+      if (isOfflineErr) {
+        setSyncStatus(
+          "offline",
+          "Offline • Usando cache local",
+          "Não foi possível conectar ao Firestore. Seus dados locais continuam funcionando normalmente.",
+          err
+        );
+      } else {
+        setSyncStatus(
+          "error",
+          "Erro na nuvem • Cache local",
+          "Erro ao ler do Firestore (" + (code || "erro desconhecido") + "). Usando cache local.",
+          err
+        );
+        if (wasExplicitLogin) {
+          U.showToast("Login feito, mas houve erro ao ler o Firestore. Usando cache local.", "error");
+        }
+      }
+    }
+  }
+
+  function initFirebaseSync() {
+    if (cloudState.initialized) return true;
+
+    const hasSdk = typeof window !== "undefined"
+      && typeof window.firebase !== "undefined"
+      && typeof window.firebase.initializeApp === "function"
+      && typeof window.firebase.auth === "function"
+      && typeof window.firebase.firestore === "function";
+
+    cloudState.sdkAvailable = hasSdk;
+
+    if (!hasSdk) {
+      cloudState.authReady = true;
+      setSyncStatus(
+        "local",
+        "Offline • Salvo no navegador",
+        "SDK do Firebase indisponível no momento. O portal continua funcionando normalmente com armazenamento local."
+      );
+      return false;
+    }
+
+    try {
+      if (!window.firebase.apps || !window.firebase.apps.length) {
+        window.firebase.initializeApp(firebaseConfig);
+      }
+      firebaseAuth = window.firebase.auth();
+      firebaseDb = window.firebase.firestore();
+      cloudState.initialized = true;
+
+      firebaseAuth.onAuthStateChanged((fbUser) => {
+        syncSessionSeq += 1;
+        const currentSeq = syncSessionSeq;
+        clearCloudSaveTimer();
+        cloudSyncPaused = false;
+        cloudState.authReady = true;
+        cloudState.authBusy = false;
+
+        if (fbUser) {
+          cloudState.user = {
+            uid: fbUser.uid,
+            displayName: fbUser.displayName || "",
+            email: fbUser.email || "",
+            photoURL: fbUser.photoURL || ""
+          };
+          notifySyncListeners();
+          hydrateFromCloudForUser(cloudState.user, currentSeq);
+        } else {
+          cloudState.user = null;
+          lastUploadedPayloadJson = "";
+          explicitSignInPending = false;
+          const localTime = syncMeta.localUpdatedAt ? formatTimeHHMM(syncMeta.localUpdatedAt) : "";
+          setSyncStatus(
+            "local",
+            localTime ? "Local • Salvo às " + localTime : "Local • Salvo automaticamente",
+            "Modo local (sem login). Entre com Google para sincronizar entre dispositivos."
+          );
+        }
+      });
+
+      window.addEventListener("online", () => {
+        if (!isCloudAuthenticated() || cloudSyncPaused) return;
+        if (syncMeta.pendingCloudSync || cloudState.syncStatus === "offline" || cloudState.syncStatus === "error") {
+          pushStateToCloud({ silent: true });
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        if (!isCloudAuthenticated()) return;
+        setSyncStatus(
+          "offline",
+          syncMeta.pendingCloudSync ? "Offline • Pendente na nuvem" : "Offline • Cache local",
+          "Você está offline. Todas as alterações continuam salvas localmente."
+        );
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && cloudSaveTimer && isCloudAuthenticated() && !cloudSyncPaused) {
+          pushStateToCloud({ silent: true });
+        }
+      });
+
+      return true;
+    } catch (err) {
+      console.error("Erro ao inicializar Firebase:", err);
+      cloudState.authReady = true;
+      setSyncStatus(
+        "local",
+        "Local • Salvo automaticamente",
+        "Não foi possível inicializar o Firebase. O portal continua funcionando localmente.",
+        err
+      );
+      return false;
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (!cloudState.initialized || !firebaseAuth) {
+      if (!initFirebaseSync() || !firebaseAuth) {
+        U.showToast("Sincronização na nuvem indisponível offline. Seus dados continuam salvos localmente.", "error");
+        return null;
+      }
+    }
+
+    if (window.location && window.location.protocol === "file:") {
+      U.showToast("O login com Google exige abrir o portal via GitHub Pages (HTTPS) ou servidor local (HTTP).", "error");
+      return null;
+    }
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      U.showToast("Sem conexão com a internet para fazer login com Google.", "error");
+      return null;
+    }
+
+    if (cloudState.authBusy) return null;
+
+    cloudState.authBusy = true;
+    explicitSignInPending = true;
+    notifySyncListeners();
+
+    try {
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await firebaseAuth.signInWithPopup(provider);
+      cloudState.authBusy = false;
+      notifySyncListeners();
+      return result && result.user ? result.user : null;
+    } catch (err) {
+      explicitSignInPending = false;
+      cloudState.authBusy = false;
+      notifySyncListeners();
+
+      const code = err && err.code ? String(err.code) : "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return null;
+      }
+      console.error("Erro no login com Google:", err);
+      if (code === "auth/popup-blocked") {
+        U.showToast("O navegador bloqueou o popup do Google. Libere popups para este site e tente novamente.", "error");
+      } else if (code === "auth/unauthorized-domain") {
+        U.showToast("Domínio ainda não autorizado no Firebase Authentication. Adicione este domínio no Console do Firebase.", "error");
+      } else if (code === "auth/network-request-failed") {
+        U.showToast("Erro de rede ao tentar entrar com Google. Verifique sua conexão.", "error");
+      } else if (code === "auth/operation-not-supported-in-this-environment") {
+        U.showToast("Login com Google não suportado neste ambiente. Use HTTPS ou servidor local HTTP.", "error");
+      } else {
+        U.showToast("Não foi possível concluir o login com Google.", "error");
+      }
+      return null;
+    }
+  }
+
+  async function signOutGoogle() {
+    if (!firebaseAuth || !cloudState.user || cloudState.authBusy) return false;
+
+    cloudState.authBusy = true;
+    notifySyncListeners();
+
+    try {
+      // Tenta enviar alterações pendentes antes de encerrar a sessão
+      if ((cloudSaveTimer || syncMeta.pendingCloudSync) && !cloudSyncPaused && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+        await pushStateToCloud({ silent: true });
+      }
+      clearCloudSaveTimer();
+      await firebaseAuth.signOut();
+      cloudState.authBusy = false;
+      notifySyncListeners();
+      U.showToast("Você saiu da conta Google. Seus dados continuam salvos localmente.", "info");
+      return true;
+    } catch (err) {
+      console.error("Erro ao sair da conta Google:", err);
+      cloudState.authBusy = false;
+      notifySyncListeners();
+      U.showToast("Não foi possível sair da conta agora.", "error");
+      return false;
     }
   }
 
@@ -676,6 +1415,7 @@
   window.PortalApp.Storage = {
     STORAGE_KEY,
     LEGACY_STORAGE_KEY,
+    SYNC_META_KEY,
     DEFAULT_TRANSPORT_CARDS,
     DEFAULT_TRANSPORT_LEGS,
     DEFAULT_UFRRJ_HOLIDAYS,
@@ -696,6 +1436,12 @@
     ensureValidSelections,
     loadState,
     saveState,
+    initFirebaseSync,
+    signInWithGoogle,
+    signOutGoogle,
+    pushStateToCloud,
+    getCloudSnapshot,
+    onSyncStateChange,
     getActiveSemester,
     getActiveSubjects,
     exportPortalJson,
