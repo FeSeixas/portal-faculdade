@@ -1,0 +1,19 @@
+{
+  "name": "Portal Faculdade",
+  "short_name": "Portal Faculdade",
+  "description": "Semestres, grade semanal, faltas, médias, provas e transporte universitário — 100% offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

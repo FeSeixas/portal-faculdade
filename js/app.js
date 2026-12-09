@@ -1,0 +1,603 @@
+(function () {
+  "use strict";
+
+  const App = window.PortalApp;
+  const U = App.Utils;
+  const ST = App.State;
+  const Storage = App.Storage;
+  const Calc = App.Calc;
+
+  function setActiveTab(tabName) {
+    const valid = ["semesters", "calendar", "absences", "grades", "events", "transport"];
+    if (!valid.includes(tabName)) return;
+    ST.state.activeTab = tabName;
+    Storage.saveState();
+    renderAll();
+  }
+
+  function renderTopbar() {
+    const select = document.getElementById("globalSemesterSelect");
+    const switcherWrap = document.getElementById("semesterSwitcherWrap");
+    if (!ST.state.semesters.length) {
+      switcherWrap.classList.add("hidden");
+    } else {
+      switcherWrap.classList.remove("hidden");
+      select.innerHTML = ST.state.semesters.map(sem =>
+        '<option value="' + U.escapeHtml(sem.id) + '"' + (sem.id === ST.state.activeSemesterId ? ' selected' : '') + '>' +
+          U.escapeHtml(sem.name) + ' (' + sem.subjects.length + ')' +
+        '</option>'
+      ).join("");
+    }
+
+    // Update tab bar active states & badges
+    document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
+      const isAct = btn.getAttribute("data-tab") === ST.state.activeTab;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    });
+
+    const activeSem = Storage.getActiveSemester();
+    const summary = Calc.calculateSemesterSummary(activeSem);
+
+    const badgeSem = document.getElementById("badgeSemesters");
+    if (badgeSem) badgeSem.textContent = String(summary.subjectCount);
+
+    const badgeConf = document.getElementById("badgeConflicts");
+    if (badgeConf) {
+      if (summary.conflictCount > 0) {
+        badgeConf.textContent = String(summary.conflictCount);
+        badgeConf.classList.remove("hidden");
+      } else {
+        badgeConf.classList.add("hidden");
+      }
+    }
+
+    const badgeAbs = document.getElementById("badgeAbsences");
+    if (badgeAbs) {
+      const absAlerts = summary.absenceDangerCount + summary.absenceWarningCount;
+      if (absAlerts > 0) {
+        badgeAbs.textContent = String(absAlerts);
+        badgeAbs.classList.remove("hidden");
+      } else {
+        badgeAbs.classList.add("hidden");
+      }
+    }
+
+    const badgeEvents = document.getElementById("badgeEvents");
+    if (badgeEvents) {
+      const evSummary = Calc.getSemesterEventsSummary(activeSem);
+      if (evSummary.urgentCount > 0) {
+        badgeEvents.textContent = String(evSummary.urgentCount);
+        badgeEvents.classList.add("alert");
+        badgeEvents.classList.remove("hidden");
+      } else if (evSummary.pendingCount > 0) {
+        badgeEvents.textContent = String(evSummary.pendingCount);
+        badgeEvents.classList.remove("alert");
+        badgeEvents.classList.remove("hidden");
+      } else {
+        badgeEvents.classList.add("hidden");
+      }
+    }
+
+    const badgeTransport = document.getElementById("badgeTransport");
+    if (badgeTransport) {
+      const lowCount = Calc.getTransportLowBalanceCount(ST.state.transport);
+      if (lowCount > 0) {
+        badgeTransport.textContent = String(lowCount);
+        badgeTransport.classList.remove("hidden");
+      } else {
+        badgeTransport.classList.add("hidden");
+      }
+    }
+
+    const lastBackupEl = document.getElementById("lastBackupText");
+    const btnExport = document.getElementById("btnExportPortal");
+    if (lastBackupEl) {
+      const shortTs = U.formatTimestampBr(ST.state.lastBackupAt, false);
+      const fullTs = U.formatTimestampBr(ST.state.lastBackupAt, true);
+      if (shortTs) {
+        lastBackupEl.textContent = "Backup: " + shortTs;
+        lastBackupEl.title = "Último backup JSON exportado em " + fullTs;
+        lastBackupEl.classList.add("has-backup");
+        if (btnExport) btnExport.title = "Exportar backup completo do portal em JSON (último: " + fullTs + ")";
+      } else {
+        lastBackupEl.textContent = "Sem backup";
+        lastBackupEl.title = "Nenhum backup JSON exportado ainda";
+        lastBackupEl.classList.remove("has-backup");
+        if (btnExport) btnExport.title = "Exportar backup completo do portal em JSON";
+      }
+    }
+  }
+
+  function renderActiveTab() {
+    const root = document.getElementById("appRoot");
+    const tab = ST.state.activeTab;
+    if (tab === "calendar") {
+      root.innerHTML = App.TabCalendar.render();
+      App.TabCalendar.bindEvents();
+    } else if (tab === "absences") {
+      root.innerHTML = App.TabAbsences.render();
+      App.TabAbsences.bindEvents();
+    } else if (tab === "grades") {
+      root.innerHTML = App.TabGrades.render();
+      App.TabGrades.bindEvents();
+    } else if (tab === "events") {
+      root.innerHTML = App.TabEvents.render();
+      App.TabEvents.bindEvents();
+    } else if (tab === "transport") {
+      root.innerHTML = App.TabTransport.render();
+      App.TabTransport.bindEvents();
+    } else {
+      root.innerHTML = App.TabSemesters.render();
+      App.TabSemesters.bindEvents();
+    }
+  }
+
+  function renderAll() {
+    Storage.ensureValidSelections();
+    renderTopbar();
+    renderActiveTab();
+  }
+
+  // ============================
+  // Backup Import (Full Portal + Legacy calculadora-medias.html)
+  // ============================
+  function handlePortalImportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = Storage.parseImportedFile(reader.result);
+      if (result.kind === "invalid") {
+        U.showToast(result.error, "error");
+        return;
+      }
+      if (result.kind === "legacy") {
+        openLegacyConfirmModal(file.name, result.subjects);
+        return;
+      }
+      openPortalImportConfirmModal(file.name, result.semesters, result.transport);
+    };
+    reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
+    reader.readAsText(file, "utf-8");
+  }
+
+  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport) {
+    const totalSubjects = importedSemesters.reduce((acc, s) => acc + s.subjects.length, 0);
+    const totalEvents = importedSemesters.reduce((acc, s) => acc + (s.events ? s.events.length : 0), 0);
+    const hasExisting = ST.state.semesters.length > 0;
+    const hasTransport = Boolean(importedTransport);
+    const transportSummaryText = hasTransport
+      ? ' • Transporte: <strong style="color:var(--text-primary);">' + importedTransport.cards.length + ' cartão(ões)</strong> e <strong style="color:var(--text-primary);">' + importedTransport.holidays.length + ' feriado(s)</strong>'
+      : ' • Backup da Fase 1 (sua configuração atual de Transporte e Feriados será mantida)';
+
+    const buttons = [{ label: "Cancelar", className: "btn btn-secondary" }];
+    if (hasExisting && importedSemesters.length > 0) {
+      buttons.push({
+        label: "Mesclar semestres",
+        className: "btn btn-secondary",
+        id: "btnPortalImportMerge",
+        onClick: () => {
+          const cloned = Storage.cloneSemestersWithFreshIds(importedSemesters);
+          ST.state.semesters = ST.state.semesters.concat(cloned);
+          ST.state.activeSemesterId = cloned[0].id;
+          Storage.ensureValidSelections();
+          Storage.saveState();
+          renderAll();
+          U.showToast(cloned.length + " semestre(s) mesclado(s) com sucesso!", "success");
+        }
+      });
+    }
+    buttons.push({
+      label: hasExisting ? "Substituir tudo" : "Importar",
+      className: "btn btn-primary",
+      id: "btnPortalImportReplace",
+      onClick: () => {
+        if (importedSemesters.length > 0) {
+          ST.state.semesters = importedSemesters;
+          ST.state.activeSemesterId = importedSemesters[0].id;
+        }
+        if (importedTransport) {
+          ST.state.transport = importedTransport;
+        }
+        ST.resetTransientTabState();
+        Storage.ensureValidSelections();
+        Storage.saveState();
+        renderAll();
+        U.showToast("Backup restaurado com " + importedSemesters.length + " semestre(s)" + (importedTransport ? " e dados de transporte!" : "!"), "success");
+      }
+    });
+
+    U.openConfirmModal({
+      title: "Importar Backup do Portal",
+      bodyHtml:
+        '<p style="margin:0;">Arquivo: <strong>' + U.escapeHtml(fileName) + '</strong></p>' +
+        '<p style="margin:0;color:var(--text-secondary);">Encontrado(s) <strong style="color:var(--text-primary);">' + importedSemesters.length + ' semestre(s)</strong>, <strong style="color:var(--text-primary);">' + totalSubjects + ' matéria(s)</strong>' + (totalEvents > 0 ? ', <strong style="color:var(--text-primary);">' + totalEvents + ' evento(s)</strong>' : '') + transportSummaryText + '.</p>' +
+        (hasExisting
+          ? '<div class="warning-box">Escolha <strong>Substituir tudo</strong> para trocar seus dados atuais pelo backup' + (hasTransport ? ' (incluindo cartões e feriados)' : '') + ', ou <strong>Mesclar semestres</strong> para somar apenas os semestres aos atuais.</div>'
+          : ''),
+      buttons
+    });
+  }
+
+  function openLegacyImportDialog() {
+    const localLegacySubjects = Storage.readLegacyLocalStorageSubjects();
+    const hasLocal = localLegacySubjects.length > 0;
+
+    const buttons = [{ label: "Cancelar", className: "btn btn-secondary" }];
+    if (hasLocal) {
+      buttons.push({
+        label: "Importar do navegador (" + localLegacySubjects.length + ")",
+        className: "btn btn-secondary",
+        id: "btnImportLegacyLocal",
+        onClick: () => {
+          setTimeout(() => openLegacyConfirmModal("Dados salvos da Calculadora antiga", localLegacySubjects), 40);
+        }
+      });
+    }
+    buttons.push({
+      label: "Selecionar arquivo .json",
+      className: "btn btn-primary",
+      id: "btnPickLegacyFile",
+      onClick: () => {
+        const input = document.getElementById("importLegacyFileInput");
+        input.value = "";
+        input.click();
+      }
+    });
+
+    U.openConfirmModal({
+      title: "Importar da Calculadora Antiga",
+      bodyHtml:
+        '<p style="margin:0;">Traga suas matérias e notas de um backup JSON exportado pela <code>calculadora-medias.html</code> mantendo provas, pontos extras, trabalhos vinculados e configurações.</p>' +
+        (hasLocal
+          ? '<div class="info-box">Detectamos <strong>' + localLegacySubjects.length + ' matéria(s)</strong> salvas neste navegador pela calculadora antiga! Você pode importá-las direto ou escolher um arquivo <code>.json</code>.</div>'
+          : '<div class="info-box">Selecione o arquivo <code>.json</code> exportado da calculadora antiga. As matérias receberão valores padrão editáveis para carga horária (60h) e limite de faltas (25%).</div>'),
+      buttons
+    });
+  }
+
+  function handleLegacyImportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = Storage.parseImportedFile(reader.result);
+      if (result.kind === "invalid") {
+        U.showToast(result.error, "error");
+        return;
+      }
+      if (result.kind === "portal") {
+        openPortalImportConfirmModal(file.name, result.semesters, result.transport);
+        return;
+      }
+      openLegacyConfirmModal(file.name, result.subjects);
+    };
+    reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
+    reader.readAsText(file, "utf-8");
+  }
+
+  function openLegacyConfirmModal(sourceLabel, legacySubjects) {
+    const totalEntries = legacySubjects.reduce((acc, s) => acc + (s.entries || []).length, 0);
+    const activeSem = Storage.getActiveSemester();
+
+    function applyLegacyImport(intoNewSemester) {
+      const cloned = Storage.cloneSubjectsWithFreshIds(legacySubjects);
+      // Give distinct nice colors
+      const existingCount = (!intoNewSemester && activeSem) ? activeSem.subjects.length : 0;
+      cloned.forEach((sub, idx) => {
+        sub.color = U.SUBJECT_COLORS[(existingCount + idx) % U.SUBJECT_COLORS.length].hex;
+      });
+
+      if (intoNewSemester || !activeSem) {
+        const year = new Date().getFullYear();
+        const half = new Date().getMonth() < 6 ? 1 : 2;
+        const semName = "Importado (" + year + "." + half + ")";
+        const newSem = {
+          id: U.generateId("sem"),
+          name: semName,
+          startDate: "",
+          endDate: "",
+          subjects: cloned,
+          events: []
+        };
+        ST.state.semesters.push(newSem);
+        ST.state.activeSemesterId = newSem.id;
+      } else {
+        activeSem.subjects = activeSem.subjects.concat(cloned);
+      }
+
+      ST.state.selectedGradeSubjectId = cloned[0].id;
+      Storage.ensureValidSelections();
+      Storage.saveState();
+      renderAll();
+      U.showToast(cloned.length + " matéria(s) importada(s) da calculadora antiga!", "success");
+    }
+
+    const buttons = [{ label: "Cancelar", className: "btn btn-secondary" }];
+    if (activeSem) {
+      buttons.push({
+        label: 'Criar novo semestre',
+        className: "btn btn-secondary",
+        id: "btnLegacyNewSem",
+        onClick: () => applyLegacyImport(true)
+      });
+      buttons.push({
+        label: 'Adicionar em "' + activeSem.name + '"',
+        className: "btn btn-primary",
+        id: "btnLegacyActiveSem",
+        onClick: () => applyLegacyImport(false)
+      });
+    } else {
+      buttons.push({
+        label: "Importar em novo semestre",
+        className: "btn btn-primary",
+        id: "btnLegacyNewSem",
+        onClick: () => applyLegacyImport(true)
+      });
+    }
+
+    U.openConfirmModal({
+      title: "Confirmar Importação Legada",
+      bodyHtml:
+        '<p style="margin:0;">Origem: <strong>' + U.escapeHtml(sourceLabel) + '</strong></p>' +
+        '<p style="margin:0;color:var(--text-secondary);">Encontrado(s) <strong style="color:var(--text-primary);">' + legacySubjects.length + ' matéria(s)</strong> e <strong style="color:var(--text-primary);">' + totalEntries + ' lançamento(s) de notas</strong>.</p>' +
+        '<div class="info-box">Todas as provas, pesos, pontos extras e trabalhos vinculados serão preservados. Depois você poderá completar os horários semanais e carga horária de cada matéria.</div>',
+      buttons
+    });
+  }
+
+  // ============================
+  // Demo Semester
+  // ============================
+  function loadDemoSemester() {
+    const today = U.getTodayIso();
+    const fisSubId = U.generateId("sub");
+    const calcSubId = U.generateId("sub");
+    const labSubId = U.generateId("sub");
+    const algSubId = U.generateId("sub");
+    const fisP1 = U.generateId("ent");
+    const calcP1 = U.generateId("ent");
+    const algP1 = U.generateId("ent");
+
+    const demoSem = {
+      id: U.generateId("sem"),
+      name: "2026.2",
+      startDate: U.addDaysIso(today, -45),
+      endDate: U.addDaysIso(today, 65),
+      subjects: [
+        {
+          id: fisSubId,
+          name: "Física I",
+          code: "FIS101",
+          professor: "Prof. Ricardo",
+          room: "Bloco B - 204",
+          color: "#6366f1",
+          workloadHours: 60,
+          maxAbsencePercent: 25,
+          defaultClassMinutes: 120,
+          totalEvaluations: 3,
+          minAverage: 5.0,
+          capAtTen: true,
+          schedules: [
+            { id: U.generateId("sch"), day: 1, start: "08:00", end: "10:00" },
+            { id: U.generateId("sch"), day: 3, start: "08:00", end: "10:00" }
+          ],
+          absences: [
+            { id: U.generateId("abs"), date: today, durationMinutes: 120, scheduleLabel: "Segunda (08:00–10:00)", note: "" }
+          ],
+          entries: [
+            { id: fisP1, type: "exam", title: "P1", value: 8.8, weight: 1 }
+          ]
+        },
+        {
+          id: calcSubId,
+          name: "Cálculo I",
+          code: "MAT102",
+          professor: "Profa. Helena",
+          room: "Bloco A - 108",
+          color: "#10b981",
+          workloadHours: 60,
+          maxAbsencePercent: 25,
+          defaultClassMinutes: 100,
+          totalEvaluations: 3,
+          minAverage: 5.0,
+          capAtTen: true,
+          schedules: [
+            { id: U.generateId("sch"), day: 2, start: "10:00", end: "11:40" },
+            { id: U.generateId("sch"), day: 4, start: "10:00", end: "11:40" }
+          ],
+          absences: [],
+          entries: [
+            { id: calcP1, type: "exam", title: "P1", value: 6.0, weight: 1 },
+            { id: U.generateId("ent"), type: "work", workMode: "attach_exam", targetExamId: calcP1, title: "Lista P1", value: 1.0, weight: 1 },
+            { id: U.generateId("ent"), type: "exam", title: "P2", value: 8.5, weight: 1 },
+            { id: U.generateId("ent"), type: "extra_avg", title: "Ponto extra monitoria", value: 0.5 }
+          ]
+        },
+        {
+          id: labSubId,
+          name: "Laboratório de Física",
+          code: "FIS105",
+          professor: "Prof. Marcos",
+          room: "Lab. 03",
+          color: "#f59e0b",
+          workloadHours: 30,
+          maxAbsencePercent: 25,
+          defaultClassMinutes: 100,
+          totalEvaluations: 3,
+          minAverage: 5.0,
+          capAtTen: true,
+          schedules: [
+            { id: U.generateId("sch"), day: 5, start: "14:00", end: "15:40" }
+          ],
+          absences: [
+            { id: U.generateId("abs"), date: today, durationMinutes: 100, scheduleLabel: "Sexta (14:00–15:40)", note: "Consulta" },
+            { id: U.generateId("abs"), date: today, durationMinutes: 100, scheduleLabel: "Sexta (14:00–15:40)", note: "" },
+            { id: U.generateId("abs"), date: today, durationMinutes: 100, scheduleLabel: "Sexta (14:00–15:40)", note: "" }
+          ],
+          entries: [
+            { id: U.generateId("ent"), type: "exam", title: "Relatório 1", value: 8.0, weight: 1 },
+            { id: U.generateId("ent"), type: "work", workMode: "common", targetExamId: "", title: "Seminário", value: 9.0, weight: 1 }
+          ]
+        },
+        {
+          id: algSubId,
+          name: "Algoritmos",
+          code: "CMP110",
+          professor: "Prof. André",
+          room: "Lab. Info 2",
+          color: "#0ea5e9",
+          workloadHours: 45,
+          maxAbsencePercent: 25,
+          defaultClassMinutes: 100,
+          totalEvaluations: 2,
+          minAverage: 5.0,
+          capAtTen: true,
+          schedules: [
+            { id: U.generateId("sch"), day: 1, start: "10:15", end: "11:55" },
+            { id: U.generateId("sch"), day: 3, start: "10:15", end: "11:55" }
+          ],
+          absences: [],
+          entries: [
+            { id: algP1, type: "exam", title: "P1", value: 7.5, weight: 1 }
+          ]
+        }
+      ],
+      events: [
+        {
+          id: U.generateId("evt"),
+          title: "Entrega Relatório 2 — Óptica",
+          type: "assignment",
+          subjectId: labSubId,
+          date: U.addDaysIso(today, 1),
+          time: "23:59",
+          note: "Enviar PDF no AVA com gráficos de erro experimental.",
+          completed: false
+        },
+        {
+          id: U.generateId("evt"),
+          title: "P2 Física I",
+          type: "exam",
+          subjectId: fisSubId,
+          date: U.addDaysIso(today, 4),
+          time: "08:00",
+          note: "Leis de Newton, Trabalho e Energia. Pode levar formulário.",
+          completed: false
+        },
+        {
+          id: U.generateId("evt"),
+          title: "Apresentação Projeto Final",
+          type: "presentation",
+          subjectId: algSubId,
+          date: U.addDaysIso(today, 12),
+          time: "10:15",
+          note: "Demonstração ao vivo no Lab. Info 2.",
+          completed: false
+        },
+        {
+          id: U.generateId("evt"),
+          title: "P1 Cálculo I",
+          type: "exam",
+          subjectId: calcSubId,
+          date: U.addDaysIso(today, -15),
+          time: "10:00",
+          note: "Limites e Derivadas.",
+          completed: true
+        }
+      ]
+    };
+
+    ST.state.semesters.push(demoSem);
+    ST.state.activeSemesterId = demoSem.id;
+    ST.state.selectedGradeSubjectId = demoSem.subjects[0].id;
+    Storage.saveState();
+    renderAll();
+    U.showToast("Semestre demonstrativo 2026.2 carregado!", "success");
+  }
+
+  // ============================
+  // Boot
+  // ============================
+  function registerWebManifestIfHttp() {
+    if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+      if (!document.querySelector('link[rel="manifest"]')) {
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = "./manifest.json";
+        document.head.appendChild(link);
+      }
+    }
+  }
+
+  function init() {
+    registerWebManifestIfHttp();
+    Storage.loadState();
+
+    // Global tab buttons
+    document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setActiveTab(btn.getAttribute("data-tab"));
+      });
+    });
+
+    // Global semester quick select
+    document.getElementById("globalSemesterSelect").addEventListener("change", (e) => {
+      const nextId = e.target.value;
+      if (nextId && nextId !== ST.state.activeSemesterId) {
+        ST.state.activeSemesterId = nextId;
+        ST.clearNewEntryDraft();
+        Storage.ensureValidSelections();
+        Storage.saveState();
+        renderAll();
+      }
+    });
+
+    // Backup buttons
+    document.getElementById("btnExportPortal").addEventListener("click", () => Storage.exportPortalJson());
+
+    document.getElementById("btnImportPortal").addEventListener("click", () => {
+      const input = document.getElementById("importPortalFileInput");
+      input.value = "";
+      input.click();
+    });
+    document.getElementById("importPortalFileInput").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handlePortalImportFile(e.target.files[0]);
+    });
+
+    document.getElementById("btnImportLegacy").addEventListener("click", openLegacyImportDialog);
+    document.getElementById("importLegacyFileInput").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleLegacyImportFile(e.target.files[0]);
+    });
+
+    // Modal close behaviors
+    U.bindCloseModalButtons(document);
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) U.closeModal(backdrop.id);
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+      }
+    });
+
+    // Static modal form listeners per module
+    App.TabSemesters.initStaticModalListeners();
+    App.TabAbsences.initStaticModalListeners();
+    App.TabGrades.initStaticModalListeners();
+    App.TabEvents.initStaticModalListeners();
+    App.TabTransport.initStaticModalListeners();
+
+    renderAll();
+  }
+
+  App.setActiveTab = setActiveTab;
+  App.renderAll = renderAll;
+  App.renderTopbar = renderTopbar;
+  App.renderActiveTab = renderActiveTab;
+  App.openLegacyImportDialog = openLegacyImportDialog;
+  App.loadDemoSemester = loadDemoSemester;
+
+  init();
+})();

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Portal Faculdade" />
+  <title>Portal Faculdade — Semestres, Grade, Faltas, Médias e Transporte</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Portal Faculdade</h1>
+          <div class="brand-meta">
+            <span class="save-dot" aria-hidden="true"></span>
+            <span id="saveStatusText">Offline • Salvo automaticamente</span>
+            <span class="backup-meta-sep" aria-hidden="true">•</span>
+            <span id="lastBackupText" class="backup-meta-text" title="Nenhum backup JSON exportado ainda">Sem backup</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center" id="semesterSwitcherWrap">
+        <label for="globalSemesterSelect" class="sr-only">Semestre ativo</label>
+        <div class="semester-select-pill">
+          <span class="semester-select-label">Semestre:</span>
+          <select id="globalSemesterSelect" class="semester-select" aria-label="Selecionar semestre ativo"></select>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnExportPortal" title="Exportar backup completo do portal em JSON">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnImportPortal" title="Importar backup completo em JSON">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importar
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm legacy-btn" id="btnImportLegacy" title="Importar backup antigo da calculadora-medias.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          Calculadora antiga
+        </button>
+        <input type="file" id="importPortalFileInput" accept=".json,application/json" class="hidden" />
+        <input type="file" id="importLegacyFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabbar" aria-label="Navegação principal do portal">
+      <div class="tabbar-inner" role="tablist">
+        <button type="button" class="nav-tab active" role="tab" data-tab="semesters" aria-selected="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Semestres e Grade</span>
+          <span class="nav-badge tabular" id="badgeSemesters">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="calendar" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Calendário Semanal</span>
+          <span class="nav-badge alert hidden tabular" id="badgeConflicts">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="absences" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Controle de Faltas</span>
+          <span class="nav-badge alert hidden tabular" id="badgeAbsences">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="grades" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+          <span>Calculadora de Médias</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="events" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Provas e Entregas</span>
+          <span class="nav-badge hidden tabular" id="badgeEvents">0</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" data-tab="transport" aria-selected="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+          <span>Transporte e Feriados</span>
+          <span class="nav-badge alert hidden tabular" id="badgeTransport">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container" id="appRoot"></main>
+
+  <!-- Modal: Criar / Editar Semestre -->
+  <div class="modal-backdrop" id="semesterModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="semesterModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="semesterModalTitle">Novo Semestre</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="semesterModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="semesterForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="semesterIdInput" />
+          <div class="field">
+            <label for="semesterNameInput">Nome do semestre *</label>
+            <input type="text" id="semesterNameInput" class="input" placeholder="Ex: 2026.2, 2027.1, 4º Semestre..." maxlength="40" required />
+          </div>
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="semesterStartDateInput">Data de início (opcional)</label>
+              <input type="date" id="semesterStartDateInput" class="input tabular" />
+            </div>
+            <div class="field col-6">
+              <label for="semesterEndDateInput">Data de fim (opcional)</label>
+              <input type="date" id="semesterEndDateInput" class="input tabular" />
+            </div>
+          </div>
+          <span class="field-hint">Opcional: usado para calcular a contagem de dias e a barra de progresso do período.</span>
+          <div id="semesterFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="semesterModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="semesterSubmitBtn">Salvar Semestre</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Matéria -->
+  <div class="modal-backdrop" id="subjectModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="subjectModalTitle">Nova Matéria</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="subjectModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="subjectForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="subjectIdInput" />
+
+          <div class="modal-section-title">Dados da Matéria</div>
+          <div class="form-grid" id="subjectIdentityGrid">
+            <div class="field col-8 autocomplete-field" id="subjectNameFieldWrap">
+              <label for="subjectNameInput">Nome da matéria *</label>
+              <input
+                type="text"
+                id="subjectNameInput"
+                class="input"
+                placeholder="Ex: Fundamentos de Química, Ecologia, ou digite livremente..."
+                maxlength="100"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="subjectCatalogDropdown"
+                required
+              />
+              <div
+                id="subjectCatalogDropdown"
+                class="catalog-dropdown hidden"
+                role="listbox"
+                aria-label="Sugestões do catálogo de disciplinas"
+              ></div>
+            </div>
+            <div class="field col-4 autocomplete-field" id="subjectCodeFieldWrap">
+              <label for="subjectCodeInput">Código (opcional)</label>
+              <input
+                type="text"
+                id="subjectCodeInput"
+                class="input"
+                placeholder="Ex: IC673, IZ326..."
+                maxlength="24"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="subjectCatalogDropdown"
+              />
+            </div>
+            <div class="col-12 hidden" id="subjectPrereqHintWrap">
+              <div class="catalog-prereq-hint" id="subjectPrereqHint" role="status" aria-live="polite"></div>
+            </div>
+            <div class="field col-6">
+              <label for="subjectProfInput">Professor(a) (opcional)</label>
+              <input type="text" id="subjectProfInput" class="input" placeholder="Ex: Prof. Carlos" maxlength="60" />
+            </div>
+            <div class="field col-6">
+              <label for="subjectRoomInput">Sala / Bloco (opcional)</label>
+              <input type="text" id="subjectRoomInput" class="input" placeholder="Ex: Bloco B - Sala 204" maxlength="40" />
+            </div>
+            <div class="field col-12">
+              <label>Cor de identificação</label>
+              <div class="color-picker-row" id="subjectColorPicker" role="radiogroup" aria-label="Cor da matéria"></div>
+              <input type="hidden" id="subjectColorInput" value="#6366f1" />
+            </div>
+          </div>
+
+          <div class="modal-section-title">Carga Horária e Faltas</div>
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="subjectWorkloadInput">Carga horária total (horas) *</label>
+              <div class="workload-shortcuts" id="workloadShortcuts">
+                <button type="button" class="shortcut-chip" data-workload="30">30h</button>
+                <button type="button" class="shortcut-chip" data-workload="45">45h</button>
+                <button type="button" class="shortcut-chip" data-workload="60">60h</button>
+                <button type="button" class="shortcut-chip" data-workload="90">90h</button>
+              </div>
+              <input type="number" id="subjectWorkloadInput" class="input tabular" min="1" max="500" step="1" value="60" required />
+            </div>
+            <div class="field col-6">
+              <label for="subjectMaxAbsPctInput">Limite máximo de faltas (%) *</label>
+              <input type="number" id="subjectMaxAbsPctInput" class="input tabular" min="0" max="100" step="1" value="25" required />
+              <span class="field-hint" id="subjectAbsencePreview">Limite: 15h (900 min)</span>
+            </div>
+          </div>
+
+          <div class="modal-section-title">Regras de Média e Aprovação</div>
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="subjectTotalEvalsInput">Provas / trabalhos (divisor) *</label>
+              <input type="number" id="subjectTotalEvalsInput" class="input tabular" min="1" max="30" step="1" value="2" required />
+              <span class="field-hint">Ex: 2 para P1 + P2 (ou 3 para P1 + P2 + P3).</span>
+            </div>
+            <div class="field col-6">
+              <label for="subjectMinAvgInput">Média mínima para aprovação *</label>
+              <input type="text" inputmode="decimal" id="subjectMinAvgInput" class="input tabular" value="5,00" required />
+              <span class="field-hint">Padrão 5,00 (aceita vírgula ou ponto).</span>
+            </div>
+            <div class="col-12">
+              <label class="switch-row" for="subjectCapInput">
+                <span class="switch-text">
+                  <strong>Limitar nota final em 10,0</strong>
+                  <span>Impede que pontos extras façam a média final ultrapassar 10,00.</span>
+                </span>
+                <input type="checkbox" id="subjectCapInput" class="switch-input" checked />
+              </label>
+            </div>
+          </div>
+
+          <div class="modal-section-head">
+            <div class="modal-section-title" style="margin:0;">Horários Semanais</div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddScheduleRow">+ Adicionar horário</button>
+          </div>
+          <div id="scheduleRowsContainer" class="schedule-editor-list"></div>
+          <span class="field-hint">Usados automaticamente no Calendário Semanal e para calcular a duração real das aulas no Controle de Faltas.</span>
+
+          <div id="subjectFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="subjectModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="subjectSubmitBtn">Salvar Matéria</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Lançamento de Nota -->
+  <div class="modal-backdrop" id="editEntryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editEntryModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editEntryModalTitle">Editar Lançamento</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="editEntryModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="editEntryForm" novalidate>
+        <div class="modal-body" id="editEntryModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="editEntryModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Falta Manual -->
+  <div class="modal-backdrop" id="absenceModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="absenceModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="absenceModalTitle">Registrar Falta</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="absenceModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="absenceForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="absenceSubjectIdInput" />
+          <div class="absence-modal-subject" id="absenceModalSubjectLabel"></div>
+          <div class="field" id="absencePresetWrap">
+            <label for="absencePresetSelect">Preencher pela aula da grade (opcional)</label>
+            <select id="absencePresetSelect" class="select"></select>
+          </div>
+          <div class="form-grid">
+            <div class="field col-12">
+              <label for="absenceDateInput">Data da falta *</label>
+              <input type="date" id="absenceDateInput" class="input tabular" required />
+            </div>
+            <div class="field col-6">
+              <label for="absenceHoursInput">Horas</label>
+              <input type="number" id="absenceHoursInput" class="input tabular" min="0" max="24" step="1" value="1" required />
+            </div>
+            <div class="field col-6">
+              <label for="absenceMinutesInput">Minutos</label>
+              <input type="number" id="absenceMinutesInput" class="input tabular" min="0" max="59" step="1" value="40" required />
+            </div>
+            <div class="field col-12">
+              <label for="absenceNoteInput">Observação (opcional)</label>
+              <input type="text" id="absenceNoteInput" class="input" placeholder="Ex: Atestado médico, trânsito, congresso..." maxlength="120" />
+            </div>
+          </div>
+          <div id="absenceFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="absenceModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Registrar Falta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Prova ou Entrega -->
+  <div class="modal-backdrop" id="eventModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="eventModalTitle">Nova Prova / Entrega</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="eventModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="eventForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="eventIdInput" />
+          <div class="form-grid">
+            <div class="field col-12">
+              <label for="eventTitleInput">Título *</label>
+              <input type="text" id="eventTitleInput" class="input" placeholder="Ex: P2 Química Orgânica, Entrega Trabalho..." maxlength="90" required />
+            </div>
+            <div class="field col-6">
+              <label for="eventTypeSelect">Tipo *</label>
+              <select id="eventTypeSelect" class="select"></select>
+            </div>
+            <div class="field col-6">
+              <label for="eventSubjectSelect">Matéria</label>
+              <select id="eventSubjectSelect" class="select"></select>
+            </div>
+            <div class="field col-6">
+              <label for="eventDateInput">Data *</label>
+              <input type="date" id="eventDateInput" class="input tabular" required />
+            </div>
+            <div class="field col-6">
+              <label for="eventTimeInput">Horário (opcional)</label>
+              <input type="time" id="eventTimeInput" class="input tabular" />
+            </div>
+            <div class="field col-12">
+              <label for="eventNoteInput">Observação (opcional)</label>
+              <input type="text" id="eventNoteInput" class="input" placeholder="Ex: Capítulos 4 a 7, levar calculadora, enviar no AVA..." maxlength="160" />
+            </div>
+            <div class="col-12 hidden" id="eventCompletedFieldWrap">
+              <label class="switch-row" for="eventCompletedInput">
+                <span class="switch-text">
+                  <strong>Marcar como concluído</strong>
+                  <span>Indica que esta prova ou entrega já foi finalizada.</span>
+                </span>
+                <input type="checkbox" id="eventCompletedInput" class="switch-input" />
+              </label>
+            </div>
+          </div>
+          <div id="eventFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="eventModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="eventSubmitBtn">Cadastrar Evento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Cartão de Transporte -->
+  <div class="modal-backdrop" id="transportCardModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="transportCardModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="transportCardModalTitle">Novo Cartão de Transporte</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="transportCardModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="transportCardForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="transportCardIdInput" />
+          <div class="field">
+            <label for="transportCardNameInput">Nome do cartão *</label>
+            <input type="text" id="transportCardNameInput" class="input" placeholder="Ex: Jaé (Municipal Rio), RiocardMais..." maxlength="70" required />
+          </div>
+          <div class="field">
+            <label for="transportCardBalanceInput">Saldo atual (R$) *</label>
+            <input type="text" inputmode="decimal" id="transportCardBalanceInput" class="input tabular" value="0,00" required />
+          </div>
+          <div class="field">
+            <label>Cor de identificação</label>
+            <div class="color-picker-row" id="transportCardColorPicker" role="radiogroup" aria-label="Cor do cartão"></div>
+            <input type="hidden" id="transportCardColorInput" value="#0ea5e9" />
+          </div>
+          <label class="switch-row" for="transportCardActiveInput">
+            <span class="switch-text">
+              <strong>Cartão ativo</strong>
+              <span>Quando ativo, seus trechos entram no custo diário e no botão "Registrar ida hoje".</span>
+            </span>
+            <input type="checkbox" id="transportCardActiveInput" class="switch-input" checked />
+          </label>
+          <div id="transportCardFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="transportCardModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="transportCardSubmitBtn">Adicionar Cartão</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Trecho Diário -->
+  <div class="modal-backdrop" id="transportLegModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="transportLegModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="transportLegModalTitle">Novo Trecho Diário</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="transportLegModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="transportLegForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="transportLegIdInput" />
+          <div class="field">
+            <label for="transportLegNameInput">Nome do trecho *</label>
+            <input type="text" id="transportLegNameInput" class="input" placeholder="Ex: Casa → Rodoviária de Campo Grande" maxlength="90" required />
+          </div>
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="transportLegFareInput">Valor da passagem (R$) *</label>
+              <input type="text" inputmode="decimal" id="transportLegFareInput" class="input tabular" value="5,00" required />
+            </div>
+            <div class="field col-6">
+              <label for="transportLegCardSelect">Cartão vinculado *</label>
+              <select id="transportLegCardSelect" class="select"></select>
+            </div>
+          </div>
+          <label class="switch-row" for="transportLegActiveInput">
+            <span class="switch-text">
+              <strong>Trecho ativo</strong>
+              <span>Desative se quiser pausar este trecho temporariamente sem excluí-lo.</span>
+            </span>
+            <input type="checkbox" id="transportLegActiveInput" class="switch-input" checked />
+          </label>
+          <div id="transportLegFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="transportLegModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="transportLegSubmitBtn">Adicionar Trecho</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Recarga no Cartão -->
+  <div class="modal-backdrop" id="transportRechargeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="transportRechargeModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="transportRechargeModalTitle">Registrar Recarga</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="transportRechargeModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="transportRechargeForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="transportRechargeCardIdInput" />
+          <div class="absence-modal-subject" id="transportRechargeCardLabel"></div>
+          <div class="field">
+            <label for="transportRechargeAmountInput">Valor da recarga (R$) *</label>
+            <div class="workload-shortcuts" id="rechargeShortcuts"></div>
+            <input type="text" inputmode="decimal" id="transportRechargeAmountInput" class="input tabular" placeholder="Ex: 50,00" required />
+            <span class="field-hint">O valor será somado ao saldo atual deste cartão.</span>
+          </div>
+          <div id="transportRechargeFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="transportRechargeModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar Recarga</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Feriado ou Suspensão de Aula -->
+  <div class="modal-backdrop" id="holidayModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="holidayModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="holidayModalTitle">Novo Feriado / Suspensão de Aula</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="holidayModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="holidayForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="holidayIdInput" />
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="holidayDateInput">Data *</label>
+              <input type="date" id="holidayDateInput" class="input tabular" required />
+            </div>
+            <div class="field col-6" id="holidayEndDateWrap">
+              <label for="holidayEndDateInput">Até (opcional — recesso)</label>
+              <input type="date" id="holidayEndDateInput" class="input tabular" />
+            </div>
+            <div class="field col-12">
+              <label for="holidayNameInput">Nome / Descrição *</label>
+              <input type="text" id="holidayNameInput" class="input" placeholder="Ex: Chuva forte, Liberação do professor, Recesso..." maxlength="110" required />
+            </div>
+            <div class="field col-12">
+              <label for="holidayCategorySelect">Categoria *</label>
+              <select id="holidayCategorySelect" class="select"></select>
+            </div>
+          </div>
+          <label class="switch-row" for="holidayNoClassInput">
+            <span class="switch-text">
+              <strong>Sem aula (desconta das passagens)</strong>
+              <span>Quando marcado, esta data é descontada automaticamente da calculadora de transporte.</span>
+            </span>
+            <input type="checkbox" id="holidayNoClassInput" class="switch-input" checked />
+          </label>
+          <div id="holidayFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="holidayModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="holidaySubmitBtn">Cadastrar Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmação / Importação / Detalhes -->
+  <div class="modal-backdrop" id="confirmModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">Confirmar ação</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="confirmModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="confirmModalBody"></div>
+      <div class="modal-footer" id="confirmModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Scripts carregados em ordem tradicional (sem ES modules / sem CORS em file://) -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/catalog-zootecnia.js"></script>
+  <script src="js/tab-semesters.js"></script>
+  <script src="js/tab-calendar.js"></script>
+  <script src="js/tab-absences.js"></script>
+  <script src="js/tab-grades.js"></script>
+  <script src="js/tab-events.js"></script>
+  <script src="js/tab-transport.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
