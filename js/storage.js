@@ -281,7 +281,15 @@
 
     const capAtTen = raw.capAtTen !== undefined ? Boolean(raw.capAtTen) : true;
 
-    const entries = (Array.isArray(raw.entries) ? raw.entries : []).map(sanitizeEntry).filter(Boolean);
+    const rawSanitizedEntries = (Array.isArray(raw.entries) ? raw.entries : []).map(sanitizeEntry).filter(Boolean);
+    let seenOptativa = false;
+    const entries = rawSanitizedEntries.filter(e => {
+      if (e.type === "optativa") {
+        if (seenOptativa) return false;
+        seenOptativa = true;
+      }
+      return true;
+    });
     const examIds = new Set(entries.filter(e => e.type === "exam").map(e => e.id));
     entries.forEach(e => {
       if (e.type === "work" && e.workMode === "attach_exam" && !examIds.has(e.targetExamId)) {
@@ -454,17 +462,17 @@
 
   function restoreMissingDefaultHolidays() {
     if (!state.transport) state.transport = createDefaultTransportState();
+    const existingIds = new Set((state.transport.holidays || []).map(h => h.id));
     const existingKeys = new Set(
       (state.transport.holidays || []).map(h => h.date + "::" + h.name.toLowerCase())
     );
-    const existingDates = new Set((state.transport.holidays || []).map(h => h.date));
     let addedCount = 0;
     DEFAULT_UFRRJ_HOLIDAYS.forEach(def => {
       const key = def.date + "::" + def.name.toLowerCase();
-      if (!existingKeys.has(key) && !existingDates.has(def.date)) {
-        state.transport.holidays.push(Object.assign({}, def, { id: U.generateId("hol") }));
+      if (!existingIds.has(def.id) && !existingKeys.has(key)) {
+        state.transport.holidays.push(Object.assign({}, def));
+        existingIds.add(def.id);
         existingKeys.add(key);
-        existingDates.add(def.date);
         addedCount++;
       }
     });
@@ -537,7 +545,9 @@
   let firebaseDb = null;
   let cloudSaveTimer = null;
   let syncSessionSeq = 0;
+  let localDataChangeSeq = 0;
   let cloudSyncPaused = false;
+  let pendingCloudConflict = null;
   let lastUploadedPayloadJson = "";
   let explicitSignInPending = false;
   const syncListeners = [];
@@ -603,7 +613,8 @@
       syncText: cloudState.syncText,
       syncTitle: cloudState.syncTitle,
       lastError: cloudState.lastError,
-      pendingCloudSync: syncMeta.pendingCloudSync
+      pendingCloudSync: syncMeta.pendingCloudSync,
+      hasConflictPending: Boolean(pendingCloudConflict)
     };
   }
 
@@ -641,7 +652,9 @@
 
   function onSyncStateChange(listener) {
     if (typeof listener !== "function") return () => {};
-    syncListeners.push(listener);
+    if (!syncListeners.includes(listener)) {
+      syncListeners.push(listener);
+    }
     try {
       listener(getCloudSnapshot());
     } catch (err) {
@@ -662,9 +675,9 @@
     return firebaseDb.collection("users").doc(uid).collection("portal").doc("state");
   }
 
-  function buildPersistableStatePayload() {
+  function buildPersistableStateJson() {
     ensureValidSelections();
-    return JSON.parse(JSON.stringify({
+    return JSON.stringify({
       version: 1,
       activeTab: state.activeTab,
       activeSemesterId: state.activeSemesterId,
@@ -672,7 +685,11 @@
       lastBackupAt: state.lastBackupAt,
       semesters: state.semesters,
       transport: state.transport
-    }));
+    });
+  }
+
+  function buildPersistableStatePayload() {
+    return JSON.parse(buildPersistableStateJson());
   }
 
   function writeLocalCacheOnly() {
@@ -775,6 +792,7 @@
 
     const uid = cloudState.user.uid;
     const sessionAtStart = syncSessionSeq;
+    const changeSeqAtStart = localDataChangeSeq;
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       syncMeta.pendingCloudSync = true;
@@ -787,8 +805,7 @@
       return false;
     }
 
-    const payload = buildPersistableStatePayload();
-    const serialized = JSON.stringify(payload);
+    const serialized = buildPersistableStateJson();
     if (!options.force && serialized === lastUploadedPayloadJson && !syncMeta.pendingCloudSync) {
       const hhmm = formatTimeHHMM(syncMeta.lastSyncedAt || Date.now());
       setSyncStatus(
@@ -799,6 +816,7 @@
       return true;
     }
 
+    const payload = JSON.parse(serialized);
     const nowMs = Date.now();
     const docPayload = Object.assign({}, payload, {
       app: "portal-faculdade",
@@ -819,9 +837,20 @@
         return false;
       }
       lastUploadedPayloadJson = serialized;
-      syncMeta.localUpdatedAt = nowMs;
       syncMeta.lastSyncedUid = uid;
       syncMeta.lastSyncedAt = nowMs;
+
+      if (changeSeqAtStart !== localDataChangeSeq) {
+        // Uma nova edição local ocorreu enquanto este envio estava em andamento
+        syncMeta.pendingCloudSync = true;
+        saveSyncMeta();
+        if (!cloudSaveTimer && !cloudSyncPaused) {
+          scheduleCloudSave();
+        }
+        return true;
+      }
+
+      syncMeta.localUpdatedAt = Math.max(syncMeta.localUpdatedAt, nowMs);
       syncMeta.pendingCloudSync = false;
       saveSyncMeta();
 
@@ -887,9 +916,15 @@
     }, CLOUD_WRITE_DEBOUNCE_MS);
   }
 
+  function saveLocalUiPreferences() {
+    // Persiste apenas preferências locais de navegação (aba/semestre/matéria selecionada) sem disparar escrita no Firestore
+    return writeLocalCacheOnly();
+  }
+
   function saveState() {
     const ok = writeLocalCacheOnly();
     const nowMs = Date.now();
+    localDataChangeSeq += 1;
     syncMeta.localUpdatedAt = nowMs;
 
     if (isCloudAuthenticated()) {
@@ -912,6 +947,17 @@
     }
   }
 
+  function reopenCloudConflictModal() {
+    if (!pendingCloudConflict) return false;
+    if (pendingCloudConflict.sessionSeq !== syncSessionSeq || !isCloudAuthenticated()) {
+      pendingCloudConflict = null;
+      cloudSyncPaused = false;
+      return false;
+    }
+    openCloudConflictModal(pendingCloudConflict.user, pendingCloudConflict.cloudData, pendingCloudConflict.sessionSeq);
+    return true;
+  }
+
   function openCloudConflictModal(user, cloudData, sessionSeq) {
     const localCount = state.semesters.length;
     const cloudSemesters = (Array.isArray(cloudData.semesters) ? cloudData.semesters : [])
@@ -922,10 +968,11 @@
     const cloudDateLabel = cloudTs ? U.formatTimestampBr(new Date(cloudTs).toISOString(), true) : "";
 
     cloudSyncPaused = true;
+    pendingCloudConflict = { user, cloudData, sessionSeq };
     setSyncStatus(
       "offline",
       "Aguardando escolha de sincronização",
-      "Existem dados locais e dados na nuvem diferentes. Escolha como sincronizar."
+      "Existem dados locais e dados na nuvem diferentes. Clique para escolher como sincronizar."
     );
 
     U.openConfirmModal({
@@ -937,6 +984,15 @@
           '<strong>Na nuvem:</strong> ' + cloudCount + ' semestre(s)' + (cloudDateLabel ? ' (atualizado em ' + U.escapeHtml(cloudDateLabel) + ')' : '') +
         '</div>' +
         '<p style="margin:0;color:var(--text-secondary);">Como deseja continuar?</p>',
+      onDismiss: () => {
+        if (sessionSeq !== syncSessionSeq || !pendingCloudConflict) return;
+        setSyncStatus(
+          "offline",
+          "Conflito pendente • Clique para resolver",
+          "Sincronização pausada até escolher entre dados locais e da nuvem. Clique aqui para abrir novamente."
+        );
+        U.showToast("Sincronização pausada. Clique no indicador de status no topo para escolher qual versão usar.", "info");
+      },
       buttons: [
         {
           label: "Usar dados da nuvem",
@@ -945,10 +1001,11 @@
           onClick: () => {
             if (sessionSeq !== syncSessionSeq) return;
             cloudSyncPaused = false;
+            pendingCloudConflict = null;
             applyPortalPayloadToState(cloudData);
             resetTransientTabState();
             writeLocalCacheOnly();
-            const payloadJson = JSON.stringify(buildPersistableStatePayload());
+            const payloadJson = buildPersistableStateJson();
             lastUploadedPayloadJson = payloadJson;
             syncMeta.lastSyncedUid = user.uid;
             syncMeta.lastSyncedAt = Date.now();
@@ -974,12 +1031,14 @@
           onClick: () => {
             if (sessionSeq !== syncSessionSeq) return;
             cloudSyncPaused = false;
+            pendingCloudConflict = null;
             const localCloned = cloneSemestersWithFreshIds(state.semesters);
             applyPortalPayloadToState(cloudData);
             state.semesters = state.semesters.concat(localCloned);
             resetTransientTabState();
             ensureValidSelections();
             writeLocalCacheOnly();
+            localDataChangeSeq += 1;
             syncMeta.lastSyncedUid = user.uid;
             syncMeta.localUpdatedAt = Date.now();
             syncMeta.pendingCloudSync = true;
@@ -999,6 +1058,8 @@
           onClick: () => {
             if (sessionSeq !== syncSessionSeq) return;
             cloudSyncPaused = false;
+            pendingCloudConflict = null;
+            localDataChangeSeq += 1;
             syncMeta.lastSyncedUid = user.uid;
             syncMeta.localUpdatedAt = Date.now();
             syncMeta.pendingCloudSync = true;
@@ -1094,7 +1155,7 @@
       if (applyPortalPayloadToState(cloudData)) {
         resetTransientTabState();
         writeLocalCacheOnly();
-        lastUploadedPayloadJson = JSON.stringify(buildPersistableStatePayload());
+        lastUploadedPayloadJson = buildPersistableStateJson();
         syncMeta.lastSyncedUid = user.uid;
         syncMeta.lastSyncedAt = Date.now();
         syncMeta.localUpdatedAt = cloudTs || Date.now();
@@ -1181,6 +1242,7 @@
         const currentSeq = syncSessionSeq;
         clearCloudSaveTimer();
         cloudSyncPaused = false;
+        pendingCloudConflict = null;
         cloudState.authReady = true;
         cloudState.authBusy = false;
 
@@ -1436,10 +1498,12 @@
     ensureValidSelections,
     loadState,
     saveState,
+    saveLocalUiPreferences,
     initFirebaseSync,
     signInWithGoogle,
     signOutGoogle,
     pushStateToCloud,
+    reopenCloudConflictModal,
     getCloudSnapshot,
     onSyncStateChange,
     getActiveSemester,

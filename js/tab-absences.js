@@ -7,8 +7,8 @@
   const Storage = window.PortalApp.Storage;
   const Calc = window.PortalApp.Calc;
 
-  function render() {
-    const sem = Storage.getActiveSemester();
+  function render(renderCtx) {
+    const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
     if (!sem) {
       return (
         '<div class="empty-state">' +
@@ -38,7 +38,7 @@
       );
     }
 
-    const summary = Calc.calculateSemesterSummary(sem);
+    const summary = (renderCtx && renderCtx.summary) ? renderCtx.summary : Calc.calculateSemesterSummary(sem);
 
     return (
       '<div class="stack-lg">' +
@@ -73,14 +73,14 @@
         '</div>' +
 
         '<div class="absences-grid">' +
-          sem.subjects.map(renderSubjectAbsenceCard).join("") +
+          sem.subjects.map(sub => renderSubjectAbsenceCard(sub, summary.absencesById)).join("") +
         '</div>' +
       '</div>'
     );
   }
 
-  function renderSubjectAbsenceCard(sub) {
-    const a = Calc.calculateAbsences(sub);
+  function renderSubjectAbsenceCard(sub, absencesById) {
+    const a = (absencesById && absencesById[sub.id]) || Calc.calculateAbsences(sub);
     const pctClamped = Math.min(100, Math.max(0, a.percentUsed));
 
     const remainingMain = a.isFailed

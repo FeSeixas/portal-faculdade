@@ -7,8 +7,8 @@
   const Storage = window.PortalApp.Storage;
   const Calc = window.PortalApp.Calc;
 
-  function render() {
-    const sem = Storage.getActiveSemester();
+  function render(renderCtx) {
+    const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
     if (!sem) {
       return (
         '<div class="empty-state">' +
@@ -20,7 +20,9 @@
     }
 
     const subjects = sem.subjects;
-    const scheduleInfo = Calc.detectScheduleConflicts(subjects);
+    const scheduleInfo = (renderCtx && renderCtx.summary && renderCtx.summary.scheduleInfo)
+      ? renderCtx.summary.scheduleInfo
+      : Calc.detectScheduleConflicts(subjects);
     const { blocksByDay, conflicts } = scheduleInfo;
 
     // Collect all blocks to find dynamic time range
@@ -76,14 +78,21 @@
       );
     }
 
-    // Dynamic grid range (rounded to full hours)
-    let minStart = Math.min.apply(null, allBlocks.map(b => b.startMin));
-    let maxEnd = Math.max.apply(null, allBlocks.map(b => b.endMin));
-    const startHour = Math.max(6, Math.floor(minStart / 60));
-    const endHour = Math.min(23, Math.ceil(maxEnd / 60));
+    // Dynamic grid range (bounded strictly to 00:00..24:00, minimum 6-hour window)
+    const minStart = Math.min.apply(null, allBlocks.map(b => b.startMin));
+    const maxEnd = Math.max.apply(null, allBlocks.map(b => b.endMin));
+    let startHour = Math.max(0, Math.floor(minStart / 60));
+    let endHour = Math.min(24, Math.ceil(maxEnd / 60));
+    if (endHour - startHour < 6) {
+      const missing = 6 - (endHour - startHour);
+      const addAfter = Math.min(missing, 24 - endHour);
+      endHour += addAfter;
+      const addBefore = missing - addAfter;
+      startHour = Math.max(0, startHour - addBefore);
+    }
     const gridStartMin = startHour * 60;
-    const gridEndMin = Math.max((startHour + 6) * 60, endHour * 60);
-    const totalHours = (gridEndMin - gridStartMin) / 60;
+    const gridEndMin = endHour * 60;
+    const totalHours = Math.max(1, endHour - startHour);
     const HOUR_HEIGHT = 64; // px per hour
     const totalHeight = totalHours * HOUR_HEIGHT;
 
@@ -100,11 +109,9 @@
 
     // Time labels column
     let timeLabelsHtml = "";
-    for (let h = startHour; h <= gridEndMin / 60; h++) {
+    for (let h = startHour; h < endHour; h++) {
       const top = (h - startHour) * HOUR_HEIGHT;
-      if (h < gridEndMin / 60) {
-        timeLabelsHtml += '<div class="cal-time-label tabular" style="top:' + (top + 10) + 'px;">' + String(h).padStart(2, "0") + ':00</div>';
-      }
+      timeLabelsHtml += '<div class="cal-time-label tabular" style="top:' + (top + 10) + 'px;">' + String(h).padStart(2, "0") + ':00</div>';
     }
 
     // Hour horizontal guide lines
@@ -125,7 +132,7 @@
         const bg = U.hexToRgba(b.color, 0.22);
 
         return (
-          '<button type="button" class="cal-block' + (b.hasConflict ? ' conflict' : '') + '" ' +
+          '<button type="button" class="cal-block' + (b.hasConflict ? ' conflict' : '') + (b.colTotal >= 2 ? ' is-narrow' : '') + '" ' +
             'data-cal-subject="' + U.escapeHtml(b.subjectId) + '" data-cal-block="' + U.escapeHtml(b.blockId) + '" ' +
             'style="top:' + topPx.toFixed(1) + 'px;height:' + heightPx.toFixed(1) + 'px;' +
             'left:calc(' + leftPct.toFixed(2) + '% + 3px);width:calc(' + widthPct.toFixed(2) + '% - 6px);' +
@@ -134,7 +141,7 @@
             '<span class="cal-block-name">' + U.escapeHtml(b.subjectName) + '</span>' +
             '<span class="cal-block-time tabular">' + U.escapeHtml(b.start) + '–' + U.escapeHtml(b.end) + '</span>' +
             (b.room ? '<span class="cal-block-room">' + U.escapeHtml(b.room) + '</span>' : '') +
-            (b.hasConflict ? '<span class="cal-conflict-tag">⚠ Choque</span>' : '') +
+            (b.hasConflict ? '<span class="cal-conflict-tag" title="Choque de horário">⚠<span class="cal-conflict-label"> Choque</span></span>' : '') +
           '</button>'
         );
       }).join("");

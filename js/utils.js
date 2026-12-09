@@ -145,7 +145,7 @@
     if (typeof raw !== "string") return NaN;
     let cleaned = raw.trim().replace(/^R\$\s*/i, "").replace(/\s+/g, "");
     if (!cleaned) return NaN;
-    // Handle Brazilian thousands + decimal format like "1.250,50"
+    // Handle Brazilian thousands + decimal format like "1.250,50" or "1.000"
     if (cleaned.includes(",") && cleaned.includes(".")) {
       if (cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")) {
         cleaned = cleaned.replace(/\./g, "").replace(",", ".");
@@ -154,6 +154,8 @@
       }
     } else if (cleaned.includes(",")) {
       cleaned = cleaned.replace(",", ".");
+    } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(cleaned)) {
+      cleaned = cleaned.replace(/\./g, "");
     }
     const n = Number(cleaned);
     return Number.isFinite(n) ? roundCurrency(n) : NaN;
@@ -343,20 +345,85 @@
     }, 3300);
   }
 
-  function openModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.add("open");
+  const openModalStack = [];
+  const modalCloseHooks = {};
+  let confirmDismissCallback = null;
+
+  function setModalCloseHook(id, fn) {
+    if (!id) return;
+    if (typeof fn === "function") {
+      modalCloseHooks[id] = fn;
+    } else {
+      delete modalCloseHooks[id];
+    }
   }
 
-  function closeModal(id) {
+  function openModal(id) {
     const el = document.getElementById(id);
-    if (el) el.classList.remove("open");
+    if (!el) return;
+    const idx = openModalStack.indexOf(id);
+    if (idx >= 0) openModalStack.splice(idx, 1);
+    openModalStack.push(id);
+    el.classList.add("open");
+  }
+
+  function closeModal(id, reason) {
+    const el = document.getElementById(id);
+    const idx = openModalStack.indexOf(id);
+    if (idx >= 0) openModalStack.splice(idx, 1);
+    if (!el) return;
+    const wasOpen = el.classList.contains("open");
+    el.classList.remove("open");
+    if (!wasOpen) return;
+
+    if (id === "confirmModalBackdrop" && reason !== "action" && typeof confirmDismissCallback === "function") {
+      const dismissFn = confirmDismissCallback;
+      confirmDismissCallback = null;
+      try {
+        dismissFn(reason || "dismiss");
+      } catch (err) {
+        console.error("Erro em onDismiss do modal de confirmação:", err);
+      }
+    } else if (id === "confirmModalBackdrop") {
+      confirmDismissCallback = null;
+    }
+
+    if (typeof modalCloseHooks[id] === "function") {
+      try {
+        modalCloseHooks[id](reason || "dismiss");
+      } catch (err) {
+        console.error("Erro em hook de fechamento do modal:", err);
+      }
+    }
+  }
+
+  function closeTopModal() {
+    while (openModalStack.length > 0) {
+      const topId = openModalStack[openModalStack.length - 1];
+      const el = document.getElementById(topId);
+      if (el && el.classList.contains("open")) {
+        closeModal(topId, "escape");
+        return true;
+      }
+      openModalStack.pop();
+    }
+    const openModals = document.querySelectorAll(".modal-backdrop.open");
+    if (openModals.length > 0) {
+      const last = openModals[openModals.length - 1];
+      if (last.id) {
+        closeModal(last.id, "escape");
+      } else {
+        last.classList.remove("open");
+      }
+      return true;
+    }
+    return false;
   }
 
   function bindCloseModalButtons(scope) {
     (scope || document).querySelectorAll("[data-close-modal]").forEach(btn => {
       btn.addEventListener("click", () => {
-        closeModal(btn.getAttribute("data-close-modal"));
+        closeModal(btn.getAttribute("data-close-modal"), "dismiss");
       });
     });
   }
@@ -368,6 +435,7 @@
     titleEl.textContent = opts.title || "Confirmar ação";
     bodyEl.innerHTML = opts.bodyHtml || "";
     footerEl.innerHTML = "";
+    confirmDismissCallback = typeof opts.onDismiss === "function" ? opts.onDismiss : null;
 
     const buttons = opts.buttons || [
       { label: "Cancelar", className: "btn btn-secondary", close: true }
@@ -380,8 +448,9 @@
       btn.textContent = cfg.label;
       if (cfg.id) btn.id = cfg.id;
       btn.addEventListener("click", () => {
+        confirmDismissCallback = null;
         if (typeof cfg.onClick === "function") cfg.onClick();
-        if (cfg.close !== false) closeModal("confirmModalBackdrop");
+        if (cfg.close !== false) closeModal("confirmModalBackdrop", "action");
       });
       footerEl.appendChild(btn);
     });
@@ -429,8 +498,10 @@
     hexToRgba,
     pickNextColor,
     showToast,
+    setModalCloseHook,
     openModal,
     closeModal,
+    closeTopModal,
     bindCloseModalButtons,
     openConfirmModal
   };

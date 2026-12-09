@@ -8,17 +8,17 @@
   const Calc = window.PortalApp.Calc;
   const Catalog = window.PortalApp.SubjectCatalog;
 
-  function render() {
-    const sem = Storage.getActiveSemester();
+  function render(renderCtx) {
+    const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
     if (!sem) {
       return renderNoSemesterState();
     }
 
-    const summary = Calc.calculateSemesterSummary(sem);
+    const summary = (renderCtx && renderCtx.summary) ? renderCtx.summary : Calc.calculateSemesterSummary(sem);
     const period = Calc.calculateSemesterPeriod(sem);
-    const periodCr = Calc.calculateSemesterCR(sem);
-    const cumulativeCr = Calc.calculateCumulativeCR(ST.state.semesters);
-    const evSummary = Calc.getSemesterEventsSummary(sem);
+    const periodCr = Calc.calculateSemesterCR(sem, summary.gradesById);
+    const cumulativeCr = Calc.calculateCumulativeCR(ST.state.semesters, summary.gradesById);
+    const evSummary = (renderCtx && renderCtx.eventsSummary) ? renderCtx.eventsSummary : Calc.getSemesterEventsSummary(sem);
     const conflictBlockIds = summary.scheduleInfo.conflictBlockIds;
 
     const semesterPillsHtml = ST.state.semesters.map(item => {
@@ -59,7 +59,7 @@
       : '';
 
     const subjectsHtml = sem.subjects.length
-      ? '<div class="subjects-grid">' + sem.subjects.map(sub => renderSubjectCard(sub, conflictBlockIds)).join("") + '</div>'
+      ? '<div class="subjects-grid">' + sem.subjects.map(sub => renderSubjectCard(sub, conflictBlockIds, summary.gradesById, summary.absencesById)).join("") + '</div>'
       : '<div class="empty-state">' +
           '<div class="empty-state-icon" aria-hidden="true">' +
             '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' +
@@ -230,8 +230,13 @@
 
   function renderTransportMiniWidget(sem) {
     const transport = ST.state.transport || Storage.createDefaultTransportState();
-    const overview = Calc.calculateTransportOverview(transport, sem, { periodMode: "rest_of_month" });
-    const rest = overview.restOfMonth;
+    const overview = Calc.calculateTransportOverview(transport, sem, {
+      periodMode: "rest_of_month",
+      includeMonthlyReference: false,
+      includeRestOfMonth: true,
+      skipAutonomyHorizon: true
+    });
+    const rest = overview.restOfMonth || overview.period;
     const activeCards = overview.cardsReport.filter(item => item.card.active && item.dailyCost > U.EPSILON);
 
     const pillsHtml = activeCards.length
@@ -450,9 +455,9 @@
     );
   }
 
-  function renderSubjectCard(sub, conflictBlockIds) {
-    const g = Calc.calculateGrades(sub);
-    const a = Calc.calculateAbsences(sub);
+  function renderSubjectCard(sub, conflictBlockIds, gradesById, absencesById) {
+    const g = (gradesById && gradesById[sub.id]) || Calc.calculateGrades(sub);
+    const a = (absencesById && absencesById[sub.id]) || Calc.calculateAbsences(sub);
 
     const metaParts = [];
     if (sub.professor) metaParts.push("Prof.: " + U.escapeHtml(sub.professor));
@@ -469,7 +474,7 @@
         }).join("")
       : '<span class="field-hint">Sem horário semanal cadastrado</span>';
 
-    const gradeText = g.hasAnyEntry ? U.formatGrade(g.finalAverage) : "—";
+    const gradeText = g.hasGradedItems ? U.formatGrade(g.finalAverage) : "—";
     const gradeStatusText = g.status === "approved"
       ? "Aprovado"
       : (g.status === "neutral" ? "Sem notas" : "Abaixo");
@@ -543,7 +548,7 @@
           ST.state.activeSemesterId = id;
           ST.clearNewEntryDraft();
           Storage.ensureValidSelections();
-          Storage.saveState();
+          Storage.saveLocalUiPreferences();
           window.PortalApp.renderAll();
         }
       });
@@ -1271,6 +1276,7 @@
           btn.addEventListener("click", closeCatalogDropdown);
         });
       }
+      U.setModalCloseHook("subjectModalBackdrop", closeCatalogDropdown);
     }
 
     // Workload shortcuts & live absence preview

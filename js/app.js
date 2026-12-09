@@ -11,12 +11,8 @@
     const valid = ["semesters", "calendar", "absences", "grades", "events", "transport"];
     if (!valid.includes(tabName)) return;
     ST.state.activeTab = tabName;
-    Storage.saveState();
+    Storage.saveLocalUiPreferences();
     renderAll();
-
-    // Centraliza autenticação Google e sincronização com Firestore no storage.js
-    Storage.onSyncStateChange(renderAuthControls);
-    Storage.initFirebaseSync();
   }
 
   function renderAuthControls(snapshot) {
@@ -33,7 +29,7 @@
     const syncWrap = document.getElementById("syncStatusWrap");
 
     if (syncWrap) {
-      syncWrap.classList.toggle("is-retryable", info.syncStatus === "error");
+      syncWrap.classList.toggle("is-retryable", info.syncStatus === "error" || Boolean(info.hasConflictPending));
     }
 
     if (info.user) {
@@ -85,7 +81,7 @@
     }
   }
 
-  function renderTopbar() {
+  function renderTopbar(renderCtx) {
     const select = document.getElementById("globalSemesterSelect");
     const switcherWrap = document.getElementById("semesterSwitcherWrap");
     if (!ST.state.semesters.length) {
@@ -106,8 +102,8 @@
       btn.setAttribute("aria-selected", isAct ? "true" : "false");
     });
 
-    const activeSem = Storage.getActiveSemester();
-    const summary = Calc.calculateSemesterSummary(activeSem);
+    const activeSem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
+    const summary = (renderCtx && renderCtx.summary) ? renderCtx.summary : Calc.calculateSemesterSummary(activeSem);
 
     const badgeSem = document.getElementById("badgeSemesters");
     if (badgeSem) badgeSem.textContent = String(summary.subjectCount);
@@ -135,7 +131,7 @@
 
     const badgeEvents = document.getElementById("badgeEvents");
     if (badgeEvents) {
-      const evSummary = Calc.getSemesterEventsSummary(activeSem);
+      const evSummary = (renderCtx && renderCtx.eventsSummary) ? renderCtx.eventsSummary : Calc.getSemesterEventsSummary(activeSem);
       if (evSummary.urgentCount > 0) {
         badgeEvents.textContent = String(evSummary.urgentCount);
         badgeEvents.classList.add("alert");
@@ -179,34 +175,40 @@
     }
   }
 
-  function renderActiveTab() {
+  function renderActiveTab(renderCtx) {
     const root = document.getElementById("appRoot");
     const tab = ST.state.activeTab;
     if (tab === "calendar") {
-      root.innerHTML = App.TabCalendar.render();
+      root.innerHTML = App.TabCalendar.render(renderCtx);
       App.TabCalendar.bindEvents();
     } else if (tab === "absences") {
-      root.innerHTML = App.TabAbsences.render();
+      root.innerHTML = App.TabAbsences.render(renderCtx);
       App.TabAbsences.bindEvents();
     } else if (tab === "grades") {
-      root.innerHTML = App.TabGrades.render();
+      root.innerHTML = App.TabGrades.render(renderCtx);
       App.TabGrades.bindEvents();
     } else if (tab === "events") {
-      root.innerHTML = App.TabEvents.render();
+      root.innerHTML = App.TabEvents.render(renderCtx);
       App.TabEvents.bindEvents();
     } else if (tab === "transport") {
-      root.innerHTML = App.TabTransport.render();
+      root.innerHTML = App.TabTransport.render(renderCtx);
       App.TabTransport.bindEvents();
     } else {
-      root.innerHTML = App.TabSemesters.render();
+      root.innerHTML = App.TabSemesters.render(renderCtx);
       App.TabSemesters.bindEvents();
     }
   }
 
   function renderAll() {
     Storage.ensureValidSelections();
-    renderTopbar();
-    renderActiveTab();
+    const activeSem = Storage.getActiveSemester();
+    const renderCtx = {
+      activeSem,
+      summary: Calc.calculateSemesterSummary(activeSem),
+      eventsSummary: Calc.getSemesterEventsSummary(activeSem)
+    };
+    renderTopbar(renderCtx);
+    renderActiveTab(renderCtx);
   }
 
   // ============================
@@ -257,15 +259,26 @@
         }
       });
     }
+    if (hasExisting && importedSemesters.length === 0 && hasTransport) {
+      buttons.push({
+        label: "Importar só transporte",
+        className: "btn btn-secondary",
+        id: "btnPortalImportTransportOnly",
+        onClick: () => {
+          ST.state.transport = importedTransport;
+          Storage.saveState();
+          renderAll();
+          U.showToast("Dados de transporte e feriados importados mantendo seus semestres atuais!", "success");
+        }
+      });
+    }
     buttons.push({
       label: hasExisting ? "Substituir tudo" : "Importar",
       className: "btn btn-primary",
       id: "btnPortalImportReplace",
       onClick: () => {
-        if (importedSemesters.length > 0) {
-          ST.state.semesters = importedSemesters;
-          ST.state.activeSemesterId = importedSemesters[0].id;
-        }
+        ST.state.semesters = importedSemesters;
+        ST.state.activeSemesterId = importedSemesters.length > 0 ? importedSemesters[0].id : null;
         if (importedTransport) {
           ST.state.transport = importedTransport;
         }
@@ -277,14 +290,18 @@
       }
     });
 
+    const replaceHintHtml = hasExisting
+      ? (importedSemesters.length > 0
+        ? '<div class="warning-box">Escolha <strong>Substituir tudo</strong> para trocar seus dados atuais pelo backup' + (hasTransport ? ' (incluindo cartões e feriados)' : '') + ', ou <strong>Mesclar semestres</strong> para somar apenas os semestres aos atuais.</div>'
+        : '<div class="warning-box">Este backup não possui semestres cadastrados. Escolha <strong>Importar só transporte</strong> para manter seus semestres atuais, ou <strong>Substituir tudo</strong> para limpar os semestres atuais e restaurar apenas o backup.</div>')
+      : '';
+
     U.openConfirmModal({
       title: "Importar Backup do Portal",
       bodyHtml:
         '<p style="margin:0;">Arquivo: <strong>' + U.escapeHtml(fileName) + '</strong></p>' +
         '<p style="margin:0;color:var(--text-secondary);">Encontrado(s) <strong style="color:var(--text-primary);">' + importedSemesters.length + ' semestre(s)</strong>, <strong style="color:var(--text-primary);">' + totalSubjects + ' matéria(s)</strong>' + (totalEvents > 0 ? ', <strong style="color:var(--text-primary);">' + totalEvents + ' evento(s)</strong>' : '') + transportSummaryText + '.</p>' +
-        (hasExisting
-          ? '<div class="warning-box">Escolha <strong>Substituir tudo</strong> para trocar seus dados atuais pelo backup' + (hasTransport ? ' (incluindo cartões e feriados)' : '') + ', ou <strong>Mesclar semestres</strong> para somar apenas os semestres aos atuais.</div>'
-          : ''),
+        replaceHintHtml,
       buttons
     });
   }
@@ -616,7 +633,7 @@
         ST.state.activeSemesterId = nextId;
         ST.clearNewEntryDraft();
         Storage.ensureValidSelections();
-        Storage.saveState();
+        Storage.saveLocalUiPreferences();
         renderAll();
       }
     });
@@ -645,7 +662,9 @@
     if (syncWrap) {
       syncWrap.addEventListener("click", () => {
         const snap = Storage.getCloudSnapshot();
-        if (snap && snap.syncStatus === "error" && snap.user) {
+        if (snap && snap.hasConflictPending && typeof Storage.reopenCloudConflictModal === "function") {
+          Storage.reopenCloudConflictModal();
+        } else if (snap && snap.syncStatus === "error" && snap.user) {
           Storage.pushStateToCloud({ force: true, silent: false });
         }
       });
@@ -669,13 +688,13 @@
     U.bindCloseModalButtons(document);
     document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) U.closeModal(backdrop.id);
+        if (e.target === backdrop) U.closeModal(backdrop.id, "dismiss");
       });
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (e.defaultPrevented) return;
-        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+        U.closeTopModal();
       }
     });
 

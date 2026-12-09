@@ -1143,6 +1143,26 @@ select:focus-visible {
   box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.65);
 }
 
+.cal-block.is-narrow {
+  padding: 5px 5px;
+}
+
+.cal-block.is-narrow .cal-block-name {
+  font-size: 0.74rem;
+}
+
+.cal-block.is-narrow .cal-block-time {
+  font-size: 0.66rem;
+}
+
+.cal-block.is-narrow .cal-conflict-tag {
+  padding: 1px 5px;
+}
+
+.cal-block.is-narrow .cal-conflict-label {
+  display: none;
+}
+
 .cal-block-name {
   font-size: 0.8rem;
   font-weight: 750;
@@ -1170,21 +1190,20 @@ select:focus-visible {
 }
 
 .cal-conflict-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  display: inline-block;
   align-self: flex-start;
   margin-top: auto;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 4px;
   background: rgba(239, 68, 68, 0.9);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 800;
+  line-height: 1.35;
   text-transform: uppercase;
 }
 

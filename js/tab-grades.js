@@ -19,9 +19,9 @@
     return subjects[0];
   }
 
-  function render() {
-    const sem = Storage.getActiveSemester();
-    const subjects = Storage.getActiveSubjects();
+  function render(renderCtx) {
+    const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
+    const subjects = sem ? sem.subjects : [];
 
     if (!sem) {
       return (
@@ -57,7 +57,10 @@
 
     const activeSubject = getSelectedSubject();
     const simWeight = ST.uiState.simWeights[activeSubject.id] ?? 1;
-    const calc = Calc.calculateGrades(activeSubject, simWeight);
+    const gradesById = renderCtx && renderCtx.summary ? renderCtx.summary.gradesById : null;
+    const calc = (gradesById && gradesById[activeSubject.id] && Math.abs(simWeight - 1) < EPSILON)
+      ? gradesById[activeSubject.id]
+      : Calc.calculateGrades(activeSubject, simWeight);
 
     const exams = activeSubject.entries.filter(e => e.type === "exam");
     if (!exams.length && ST.uiState.newWorkMode === "attach_exam") {
@@ -69,7 +72,7 @@
 
     return (
       '<div class="workspace">' +
-        renderSidebar(subjects) +
+        renderSidebar(subjects, gradesById) +
         '<section class="main-panel" aria-label="Calculadora de médias da matéria">' +
           renderSubjectOverviewCard(activeSubject, calc) +
           renderSimulatorCard(activeSubject, calc) +
@@ -80,11 +83,11 @@
     );
   }
 
-  function renderSidebar(subjects) {
+  function renderSidebar(subjects, gradesById) {
     const itemsHtml = subjects.map(sub => {
-      const c = Calc.calculateGrades(sub);
+      const c = (gradesById && gradesById[sub.id]) || Calc.calculateGrades(sub);
       const isActive = sub.id === ST.state.selectedGradeSubjectId;
-      const gradeLabel = c.hasAnyEntry ? U.formatGrade(c.finalAverage) : "—";
+      const gradeLabel = c.hasGradedItems ? U.formatGrade(c.finalAverage) : "—";
       const evalText = c.launchedCount + "/" + c.plannedEvaluations + " aval.";
       return (
         '<button type="button" class="subject-item' + (isActive ? ' active' : '') + '" data-select-grade-subject="' + U.escapeHtml(sub.id) + '">' +
@@ -127,12 +130,14 @@
         (calc.totalAttachedBonus > 0 ? " • +" + U.formatGrade(calc.totalAttachedBonus) + " em provas" : "")
       : (calc.totalAttachedBonus > 0 ? "+" + U.formatGrade(calc.totalAttachedBonus) + " somados em provas" : "Sem pontos extras na média");
 
-    const finalText = calc.hasAnyEntry ? U.formatGrade(calc.finalAverage) : "—";
-    const finalSub = calc.isCapped
-      ? "Limitada a 10,00 (bruta: " + U.formatGrade(calc.rawFinal) + ")"
-      : (calc.optativaApplied && calc.lowestExam
-        ? "Com Optativa substituindo " + calc.lowestExam.title
-        : (subject.capAtTen ? "Limite de 10,00 ativo" : "Sem limite máximo"));
+    const finalText = calc.hasGradedItems ? U.formatGrade(calc.finalAverage) : "—";
+    const finalSub = !calc.hasGradedItems && calc.hasAnyEntry
+      ? "Aguardando 1ª prova ou trabalho comum"
+      : (calc.isCapped
+        ? "Limitada a 10,00 (bruta: " + U.formatGrade(calc.rawFinal) + ")"
+        : (calc.optativaApplied && calc.lowestExam
+          ? "Com Optativa substituindo " + calc.lowestExam.title
+          : (subject.capAtTen ? "Limite de 10,00 ativo" : "Sem limite máximo")));
 
     const finalHighlightClass = calc.status === "neutral" ? "" : " highlight-" + calc.status;
     const finalValClass = calc.status === "neutral" ? "" : " " + calc.status;
@@ -157,14 +162,18 @@
       }
     } else {
       statusIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+      if (calc.hasAnyEntry && !calc.hasGradedItems) {
+        statusTitle = "Aguardando avaliações";
+        statusDetail = "Lançamento auxiliar salvo. Adicione uma prova ou trabalho comum para calcular a média e incluir no CR.";
+      }
     }
 
     const optativaUnusedNotice = (calc.optativaUnused && calc.optativaEntry && calc.lowestExam)
       ? '<div class="field-hint" style="margin-top:10px;color:var(--amber-light);">Aviso: a Prova Optativa (' + U.formatGrade(calc.optativaEntry.value) + ') não superou a menor prova (' + U.escapeHtml(calc.lowestExam.title) + ' — ' + U.formatGrade(calc.lowestExam.effective) + '), portanto a média original foi mantida.</div>'
       : '';
 
-    const scaleMax = Math.max(10, calc.minAvg, calc.hasAnyEntry ? calc.finalAverage : 10);
-    const fillPct = calc.hasAnyEntry ? Math.max(0, Math.min(100, (calc.finalAverage / scaleMax) * 100)) : 0;
+    const scaleMax = Math.max(10, calc.minAvg, calc.hasGradedItems ? calc.finalAverage : 10);
+    const fillPct = calc.hasGradedItems ? Math.max(0, Math.min(100, (calc.finalAverage / scaleMax) * 100)) : 0;
     const markerPct = Math.max(0, Math.min(100, (calc.minAvg / scaleMax) * 100));
 
     return (
@@ -889,6 +898,10 @@
   }
 
   function initStaticModalListeners() {
+    U.setModalCloseHook("editEntryModalBackdrop", () => {
+      editingEntryContext = null;
+    });
+
     document.getElementById("editEntryForm").addEventListener("submit", (e) => {
       e.preventDefault();
       if (!editingEntryContext) return;
@@ -989,7 +1002,7 @@
           ST.state.selectedGradeSubjectId = id;
           ST.uiState.entryFilter = "all";
           ST.clearNewEntryDraft();
-          Storage.saveState();
+          Storage.saveLocalUiPreferences();
           window.PortalApp.renderActiveTab();
         }
       });

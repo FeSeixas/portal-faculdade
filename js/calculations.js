@@ -95,16 +95,16 @@
     const totalExtraAvg = extraAvgEntries.reduce((acc, item) => acc + item.value, 0);
     const hasAnyEntry = entries.length > 0;
 
-    const rawFinal = partialAverage + totalExtraAvg;
-    const isCapped = Boolean(subject.capAtTen && rawFinal > 10 + EPSILON);
-    const finalAverage = subject.capAtTen ? Math.min(10, rawFinal) : rawFinal;
+    const rawFinal = hasGradedItems ? (partialAverage + totalExtraAvg) : 0;
+    const isCapped = Boolean(hasGradedItems && subject.capAtTen && rawFinal > 10 + EPSILON);
+    const finalAverage = hasGradedItems ? (subject.capAtTen ? Math.min(10, rawFinal) : rawFinal) : 0;
 
     const minAvg = subject.minAverage;
     let status = "neutral";
     let missing = 0;
     let surplus = 0;
 
-    if (hasAnyEntry) {
+    if (hasGradedItems) {
       if (finalAverage + EPSILON >= minAvg) {
         status = "approved";
         surplus = Math.max(0, finalAverage - minAvg);
@@ -254,6 +254,8 @@
       remainingClasses: remainingMinutes < 0 ? 0 : Math.floor(remainingMinutes / d)
     }));
 
+    const minScheduleMinutes = uniqueDurations.length > 0 ? uniqueDurations[0] : refClassMinutes;
+    const canStillMissShorterClass = minScheduleMinutes > 0 && remainingMinutes >= minScheduleMinutes;
     const isFailed = usedMinutes > maxAllowedMinutes + EPSILON;
     let status = "safe";
     let statusLabel = "Seguro";
@@ -262,9 +264,14 @@
       status = "danger";
       statusLabel = "Reprovado por falta";
     } else if (remainingClasses <= 0) {
-      status = "danger";
-      statusLabel = "No limite (0 faltas)";
-    } else if (remainingClasses === 1) {
+      if (canStillMissShorterClass) {
+        status = "warning";
+        statusLabel = "Atenção";
+      } else {
+        status = "danger";
+        statusLabel = "No limite (0 faltas)";
+      }
+    } else if (remainingClasses === 1 && usedMinutes > 0) {
       status = "danger";
       statusLabel = "Última falta!";
     } else if (percentUsed > 60 + EPSILON) {
@@ -415,15 +422,19 @@
     let absenceWarningCount = 0;
     let absenceDangerCount = 0;
     let totalAbsencesLogged = 0;
+    const gradesById = {};
+    const absencesById = {};
 
     subjects.forEach(sub => {
       totalWorkloadHours += Number(sub.workloadHours) || 0;
       const g = calculateGrades(sub);
+      gradesById[sub.id] = g;
       if (g.status === "approved") approvedCount++;
       else if (g.status === "below" || g.status === "close") belowAvgCount++;
       else noGradeCount++;
 
       const a = calculateAbsences(sub);
+      absencesById[sub.id] = a;
       totalAbsencesLogged += a.absenceCount;
       if (a.status === "danger") absenceDangerCount++;
       else if (a.status === "warning") absenceWarningCount++;
@@ -443,7 +454,9 @@
       absenceDangerCount,
       totalAbsencesLogged,
       conflictCount: scheduleInfo.conflicts.length,
-      scheduleInfo
+      scheduleInfo,
+      gradesById,
+      absencesById
     };
   }
 
@@ -529,7 +542,7 @@
   // ============================
   // CR (Coeficiente de Rendimento) Calculation
   // ============================
-  function calculateCR(subjectWrappers) {
+  function calculateCR(subjectWrappers, gradesCacheById) {
     let weightedSum = 0;
     let totalWorkload = 0;
     let includedCount = 0;
@@ -538,9 +551,9 @@
     (subjectWrappers || []).forEach(wrap => {
       const sub = wrap.subject;
       if (!sub) return;
-      const g = calculateGrades(sub);
+      const g = (gradesCacheById && gradesCacheById[sub.id]) || calculateGrades(sub);
       const workloadHours = Math.max(0, Number(sub.workloadHours) || 0);
-      const included = Boolean(g.hasAnyEntry && workloadHours > 0);
+      const included = Boolean(g.hasGradedItems && workloadHours > 0);
       const contribution = included ? (g.finalAverage * workloadHours) : 0;
 
       if (included) {
@@ -557,7 +570,7 @@
         code: sub.code || "",
         color: sub.color || "#6366f1",
         workloadHours,
-        finalAverage: g.hasAnyEntry ? g.finalAverage : null,
+        finalAverage: g.hasGradedItems ? g.finalAverage : null,
         contribution,
         weightPct: 0,
         included,
@@ -583,7 +596,7 @@
     };
   }
 
-  function calculateSemesterCR(semester) {
+  function calculateSemesterCR(semester, gradesCacheById) {
     const wrappers = semester
       ? (semester.subjects || []).map(sub => ({
           subject: sub,
@@ -591,12 +604,12 @@
           semesterName: semester.name
         }))
       : [];
-    const res = calculateCR(wrappers);
+    const res = calculateCR(wrappers, gradesCacheById);
     res.semesterCount = semester ? 1 : 0;
     return res;
   }
 
-  function calculateCumulativeCR(semesters) {
+  function calculateCumulativeCR(semesters, gradesCacheById) {
     const wrappers = [];
     const list = Array.isArray(semesters) ? semesters : [];
     list.forEach(sem => {
@@ -608,7 +621,7 @@
         });
       });
     });
-    const res = calculateCR(wrappers);
+    const res = calculateCR(wrappers, gradesCacheById);
     res.semesterCount = list.length;
     return res;
   }
@@ -843,7 +856,8 @@
     const o = opts || {};
 
     if (mode === "specific_month") {
-      const cur = U.getCurrentYearMonth();
+      const todayParts = U.isValidIsoDate(today) ? today.split("-").map(Number) : null;
+      const cur = todayParts ? { year: todayParts[0], month: todayParts[1] } : U.getCurrentYearMonth();
       const y = parseInt(o.monthYear, 10) || cur.year;
       const m = parseInt(o.monthNum, 10) || cur.month;
       const range = U.getMonthRangeIso(y, m);
@@ -1022,7 +1036,7 @@
     };
   }
 
-  function calculateCardAutonomy(card, cardDailyCost, classWeekdays, noClassMap, todayIso, periodCardCost) {
+  function calculateCardAutonomy(card, cardDailyCost, classWeekdays, noClassMap, todayIso, periodCardCost, skipHorizon) {
     const balance = U.roundCurrency(Number(card.balance) || 0);
     const neededToRecharge = U.roundCurrency(Math.max(0, (periodCardCost || 0) - balance));
     const surplusForPeriod = U.roundCurrency(Math.max(0, balance - (periodCardCost || 0)));
@@ -1052,7 +1066,7 @@
     let exceededHorizon = false;
     const weekdaySet = new Set((classWeekdays || []).map(Number).filter(d => d >= 1 && d <= 6));
 
-    if (daysCovered > 0 && weekdaySet.size > 0 && U.isValidIsoDate(todayIso)) {
+    if (!skipHorizon && daysCovered > 0 && weekdaySet.size > 0 && U.isValidIsoDate(todayIso)) {
       const parts = todayIso.split("-").map(Number);
       const startUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
       const MAX_HORIZON_DAYS = 730;
@@ -1126,6 +1140,7 @@
     let totalNeededToRecharge = 0;
     let totalBalance = 0;
 
+    const skipHorizon = Boolean(opts.skipAutonomyHorizon);
     const cardsReport = period.cardBreakdowns.map(item => {
       const autonomy = calculateCardAutonomy(
         item.card,
@@ -1133,7 +1148,8 @@
         activeWeekdays,
         noClassMap,
         today,
-        item.periodCost
+        item.periodCost,
+        skipHorizon
       );
       if (item.card.active) {
         totalBalance = U.roundCurrency(totalBalance + autonomy.balance);
@@ -1146,30 +1162,54 @@
       return Object.assign({}, item, { autonomy });
     });
 
-    // Monthly reference for Auxílio Transporte (full selected month if specific_month, else current full month)
-    const curYM = U.getCurrentYearMonth();
-    const refYear = (opts.periodMode === "specific_month" && opts.monthYear) ? parseInt(opts.monthYear, 10) : curYM.year;
-    const refMonth = (opts.periodMode === "specific_month" && opts.monthNum) ? parseInt(opts.monthNum, 10) : curYM.month;
-    const fullMonthRange = U.getMonthRangeIso(refYear, refMonth) || { startDate: today, endDate: today };
-    const monthlyPeriod = calculateTransportPeriod(
-      safeTransport,
-      activeWeekdays,
-      fullMonthRange.startDate,
-      fullMonthRange.endDate,
-      false
-    );
     const allowance = U.roundCurrency(Number(safeTransport.monthlyAllowance) || 0);
-    const allowanceDiff = U.roundCurrency(allowance - monthlyPeriod.totalPeriodCost);
+    let monthlyReference = null;
+    if (opts.includeMonthlyReference !== false) {
+      // Monthly reference for Auxílio Transporte (full selected month if specific_month, else reference month from today)
+      const todayParts = U.isValidIsoDate(today) ? today.split("-").map(Number) : null;
+      const curYM = todayParts ? { year: todayParts[0], month: todayParts[1] } : U.getCurrentYearMonth();
+      const refYear = (opts.periodMode === "specific_month" && opts.monthYear) ? parseInt(opts.monthYear, 10) : curYM.year;
+      const refMonth = (opts.periodMode === "specific_month" && opts.monthNum) ? parseInt(opts.monthNum, 10) : curYM.month;
+      const fullMonthRange = U.getMonthRangeIso(refYear, refMonth) || { startDate: today, endDate: today };
+      const monthlyPeriod = (range.valid && !range.forceZero && range.startDate === fullMonthRange.startDate && range.endDate === fullMonthRange.endDate)
+        ? period
+        : calculateTransportPeriod(
+            safeTransport,
+            activeWeekdays,
+            fullMonthRange.startDate,
+            fullMonthRange.endDate,
+            false
+          );
+      const allowanceDiff = U.roundCurrency(allowance - monthlyPeriod.totalPeriodCost);
+      monthlyReference = {
+        year: refYear,
+        month: refMonth,
+        label: (U.MONTH_NAMES[refMonth - 1] || "") + "/" + refYear,
+        classDaysCount: monthlyPeriod.classDaysCount,
+        estimatedCost: monthlyPeriod.totalPeriodCost,
+        allowance,
+        diff: allowanceDiff, // >= 0 sobra, < 0 completar do bolso
+        outOfPocket: allowanceDiff < 0 ? U.roundCurrency(-allowanceDiff) : 0,
+        surplus: allowanceDiff > 0 ? allowanceDiff : 0
+      };
+    }
 
-    // Rest of current month (always computed for Tab 1 compact summary)
-    const restMonthRange = resolveTransportPeriodRange("rest_of_month", {}, activeSemester, today);
-    const restOfMonth = calculateTransportPeriod(
-      safeTransport,
-      scheduleWeekdays,
-      restMonthRange.startDate,
-      restMonthRange.endDate,
-      false
-    );
+    // Rest of current month (reuses `period` directly when already computing rest_of_month with schedule days)
+    let restOfMonth = null;
+    if (opts.includeRestOfMonth !== false) {
+      if ((opts.periodMode || "rest_of_month") === "rest_of_month" && !usingManualDays && range.valid && !range.forceZero) {
+        restOfMonth = period;
+      } else {
+        const restMonthRange = resolveTransportPeriodRange("rest_of_month", {}, activeSemester, today);
+        restOfMonth = calculateTransportPeriod(
+          safeTransport,
+          scheduleWeekdays,
+          restMonthRange.startDate,
+          restMonthRange.endDate,
+          false
+        );
+      }
+    }
 
     return {
       today,
@@ -1186,17 +1226,7 @@
       lowBalanceCount,
       dangerBalanceCount,
       monthlyAllowance: allowance,
-      monthlyReference: {
-        year: refYear,
-        month: refMonth,
-        label: (U.MONTH_NAMES[refMonth - 1] || "") + "/" + refYear,
-        classDaysCount: monthlyPeriod.classDaysCount,
-        estimatedCost: monthlyPeriod.totalPeriodCost,
-        allowance,
-        diff: allowanceDiff, // >= 0 sobra, < 0 completar do bolso
-        outOfPocket: allowanceDiff < 0 ? U.roundCurrency(-allowanceDiff) : 0,
-        surplus: allowanceDiff > 0 ? allowanceDiff : 0
-      },
+      monthlyReference,
       restOfMonth
     };
   }

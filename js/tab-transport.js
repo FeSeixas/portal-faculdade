@@ -22,7 +22,8 @@
       customStart: ST.uiState.transportCustomStart,
       customEnd: ST.uiState.transportCustomEnd,
       manualDaysEnabled: Boolean(ST.uiState.transportManualDaysEnabled),
-      manualDays: ST.uiState.transportManualDays || []
+      manualDays: ST.uiState.transportManualDays || [],
+      includeRestOfMonth: false
     };
   }
 
@@ -1178,7 +1179,7 @@
 
     const btnSetSemDates = document.getElementById("btnTransportSetSemDates");
     if (btnSetSemDates && sem) {
-      btnSetSemDates.addEventListener("click", () => window.PortalApp.TabSemesters.openSemesterModal(sem));
+      btnSetSemDates.addEventListener("click", () => window.PortalApp.TabSemesters.openSemesterModal(sem, "startDate"));
     }
 
     const btnGotoHolidays = document.getElementById("btnGotoHolidaysFromCalc");

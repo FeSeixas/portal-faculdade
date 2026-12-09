@@ -7,8 +7,8 @@
   const Storage = window.PortalApp.Storage;
   const Calc = window.PortalApp.Calc;
 
-  function render() {
-    const sem = Storage.getActiveSemester();
+  function render(renderCtx) {
+    const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
     if (!sem) {
       return (
         '<div class="empty-state">' +
@@ -24,7 +24,7 @@
       );
     }
 
-    const evSummary = Calc.getSemesterEventsSummary(sem);
+    const evSummary = (renderCtx && renderCtx.eventsSummary) ? renderCtx.eventsSummary : Calc.getSemesterEventsSummary(sem);
 
     // Ensure subject filter still belongs to active semester
     if (
