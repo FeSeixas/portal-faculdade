@@ -8,7 +8,7 @@
   const Calc = App.Calc;
 
   function setActiveTab(tabName) {
-    const valid = ["semesters", "calendar", "absences", "grades", "events", "transport"];
+    const valid = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress"];
     if (!valid.includes(tabName)) return;
     ST.state.activeTab = tabName;
     Storage.saveLocalUiPreferences();
@@ -156,6 +156,20 @@
       }
     }
 
+    const badgeProgress = document.getElementById("badgeProgress");
+    if (badgeProgress) {
+      const cpReport = (renderCtx && renderCtx.courseProgress)
+        ? renderCtx.courseProgress
+        : Calc.calculateCourseProgress(
+            ST.state.semesters,
+            activeSem ? activeSem.id : ST.state.activeSemesterId,
+            App.SubjectCatalog && Array.isArray(App.SubjectCatalog.items) ? App.SubjectCatalog.items : [],
+            ST.state.courseProgress,
+            summary
+          );
+      badgeProgress.textContent = Math.round(cpReport.hours.overallPercent) + "%";
+    }
+
     const lastBackupEl = document.getElementById("lastBackupText");
     const btnExport = document.getElementById("btnExportPortal");
     if (lastBackupEl) {
@@ -193,6 +207,9 @@
     } else if (tab === "transport") {
       root.innerHTML = App.TabTransport.render(renderCtx);
       App.TabTransport.bindEvents();
+    } else if (tab === "progress") {
+      root.innerHTML = App.TabProgress.render(renderCtx);
+      App.TabProgress.bindEvents();
     } else {
       root.innerHTML = App.TabSemesters.render(renderCtx);
       App.TabSemesters.bindEvents();
@@ -202,10 +219,19 @@
   function renderAll() {
     Storage.ensureValidSelections();
     const activeSem = Storage.getActiveSemester();
+    const summary = Calc.calculateSemesterSummary(activeSem);
+    const catalogItems = App.SubjectCatalog && Array.isArray(App.SubjectCatalog.items) ? App.SubjectCatalog.items : [];
     const renderCtx = {
       activeSem,
-      summary: Calc.calculateSemesterSummary(activeSem),
-      eventsSummary: Calc.getSemesterEventsSummary(activeSem)
+      summary,
+      eventsSummary: Calc.getSemesterEventsSummary(activeSem),
+      courseProgress: Calc.calculateCourseProgress(
+        ST.state.semesters,
+        activeSem ? activeSem.id : ST.state.activeSemesterId,
+        catalogItems,
+        ST.state.courseProgress,
+        summary
+      )
     };
     renderTopbar(renderCtx);
     renderActiveTab(renderCtx);
@@ -227,13 +253,13 @@
         openLegacyConfirmModal(file.name, result.subjects);
         return;
       }
-      openPortalImportConfirmModal(file.name, result.semesters, result.transport);
+      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress);
     };
     reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
     reader.readAsText(file, "utf-8");
   }
 
-  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport) {
+  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress) {
     const totalSubjects = importedSemesters.reduce((acc, s) => acc + s.subjects.length, 0);
     const totalEvents = importedSemesters.reduce((acc, s) => acc + (s.events ? s.events.length : 0), 0);
     const hasExisting = ST.state.semesters.length > 0;
@@ -281,6 +307,9 @@
         ST.state.activeSemesterId = importedSemesters.length > 0 ? importedSemesters[0].id : null;
         if (importedTransport) {
           ST.state.transport = importedTransport;
+        }
+        if (importedCourseProgress) {
+          ST.state.courseProgress = importedCourseProgress;
         }
         ST.resetTransientTabState();
         Storage.ensureValidSelections();
@@ -353,7 +382,7 @@
         return;
       }
       if (result.kind === "portal") {
-        openPortalImportConfirmModal(file.name, result.semesters, result.transport);
+        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress);
         return;
       }
       openLegacyConfirmModal(file.name, result.subjects);

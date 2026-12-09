@@ -1027,25 +1027,32 @@
     }
   }
 
-  function openSubjectModal(subject) {
-    if (!Storage.getActiveSemester()) {
+  function openSubjectModal(subject, catalogPrefill) {
+    const activeSem = Storage.getActiveSemester();
+    if (!activeSem) {
       U.showToast("Crie um semestre antes de cadastrar matérias.", "info");
       openSemesterModal(null);
       return;
     }
 
     const isEdit = Boolean(subject);
-    const initialName = isEdit ? subject.name : "";
-    const initialCode = isEdit ? (subject.code || "") : "";
+    const prefill = !isEdit && catalogPrefill && typeof catalogPrefill === "object" ? catalogPrefill : null;
+    const initialName = isEdit ? subject.name : (prefill ? String(prefill.name || "").trim() : "");
+    const initialCode = isEdit ? (subject.code || "") : (prefill ? String(prefill.code || "").trim() : "");
+    const initialWorkload = isEdit
+      ? String(subject.workloadHours || 60)
+      : (prefill && Number(prefill.workloadHours) > 0 ? String(prefill.workloadHours) : "60");
 
-    document.getElementById("subjectModalTitle").textContent = isEdit ? "Editar Matéria" : "Nova Matéria";
+    document.getElementById("subjectModalTitle").textContent = isEdit
+      ? "Editar Matéria"
+      : (prefill ? ("Puxar Matéria em " + activeSem.name) : "Nova Matéria");
     document.getElementById("subjectSubmitBtn").textContent = isEdit ? "Salvar Alterações" : "Criar Matéria";
     document.getElementById("subjectIdInput").value = isEdit ? subject.id : "";
     document.getElementById("subjectNameInput").value = initialName;
     document.getElementById("subjectCodeInput").value = initialCode;
     document.getElementById("subjectProfInput").value = isEdit ? (subject.professor || "") : "";
     document.getElementById("subjectRoomInput").value = isEdit ? (subject.room || "") : "";
-    document.getElementById("subjectWorkloadInput").value = isEdit ? String(subject.workloadHours || 60) : "60";
+    document.getElementById("subjectWorkloadInput").value = initialWorkload;
     document.getElementById("subjectMaxAbsPctInput").value = isEdit ? String(subject.maxAbsencePercent ?? 25) : "25";
     document.getElementById("subjectTotalEvalsInput").value = isEdit ? String(subject.totalEvaluations || 2) : "2";
     document.getElementById("subjectMinAvgInput").value = isEdit ? U.formatGrade(subject.minAverage) : "5,00";
@@ -1054,10 +1061,10 @@
     catalogAC.isEditMode = isEdit;
     catalogAC.initialName = initialName;
     catalogAC.initialCode = initialCode;
-    catalogAC.selectedItem = null;
+    catalogAC.selectedItem = prefill || null;
     catalogAC.suppressFocusOnce = true;
     closeCatalogDropdown();
-    renderPrerequisiteHint(null);
+    renderPrerequisiteHint(prefill || null);
 
     const colorHex = isEdit ? subject.color : U.pickNextColor(Storage.getActiveSubjects());
     renderColorPicker(colorHex);
@@ -1074,7 +1081,10 @@
     err.classList.add("hidden");
 
     U.openModal("subjectModalBackdrop");
-    setTimeout(() => document.getElementById("subjectNameInput").focus(), 40);
+    setTimeout(() => {
+      const targetEl = prefill ? document.getElementById("subjectProfInput") : document.getElementById("subjectNameInput");
+      if (targetEl) targetEl.focus();
+    }, 40);
   }
 
   function confirmDeleteSubject(subject) {

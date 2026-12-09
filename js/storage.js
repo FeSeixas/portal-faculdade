@@ -111,12 +111,29 @@
     { id: "hol_2027_12_25", date: "2027-12-25", name: "Natal", category: "national", noClass: true }
   ];
 
+  const DEFAULT_COURSE_PROGRESS_TARGETS = {
+    electiveTargetHours: 150,
+    complementaryTargetHours: 200,
+    extensionTargetHours: 390
+  };
+
   function createDefaultTransportState() {
     return {
       monthlyAllowance: 0,
       cards: DEFAULT_TRANSPORT_CARDS.map(c => Object.assign({}, c)),
       legs: DEFAULT_TRANSPORT_LEGS.map(l => Object.assign({}, l)),
       holidays: DEFAULT_UFRRJ_HOLIDAYS.map(h => Object.assign({}, h))
+    };
+  }
+
+  function createDefaultCourseProgressState() {
+    return {
+      manualCompletedCodes: [],
+      complementaryHours: 0,
+      complementaryTargetHours: DEFAULT_COURSE_PROGRESS_TARGETS.complementaryTargetHours,
+      extensionExtraHours: 0,
+      extensionTargetHours: DEFAULT_COURSE_PROGRESS_TARGETS.extensionTargetHours,
+      electiveTargetHours: DEFAULT_COURSE_PROGRESS_TARGETS.electiveTargetHours
     };
   }
 
@@ -129,7 +146,8 @@
     selectedGradeSubjectId: null,
     lastBackupAt: null,
     semesters: [],
-    transport: createDefaultTransportState()
+    transport: createDefaultTransportState(),
+    courseProgress: createDefaultCourseProgressState()
   };
 
   const uiState = {
@@ -162,7 +180,13 @@
     transportManualDays: [1, 2, 3, 4, 5],
     holidayFilterYear: "all",
     holidayFilterCategory: "all",
-    holidayFilterOnlyClassDays: false
+    holidayFilterOnlyClassDays: false,
+    // Course Progress tab transient state (never synced to Firestore)
+    progressSearch: "",
+    progressFilterStatus: "all", // "all" | "available" | "in_progress" | "approved" | "blocked"
+    progressFilterType: "all", // "all" | "mandatory" | "elective" | "extension"
+    progressCollapsedGroups: {},
+    progressEditingTargets: false
   };
 
   function captureNewEntryDraft() {
@@ -460,6 +484,38 @@
     };
   }
 
+  function sanitizeCourseProgress(raw) {
+    const def = createDefaultCourseProgressState();
+    if (!raw || typeof raw !== "object") return def;
+
+    const seen = new Set();
+    const manualCompletedCodes = [];
+    if (Array.isArray(raw.manualCompletedCodes)) {
+      raw.manualCompletedCodes.forEach(item => {
+        const code = String(item || "").trim().toUpperCase().replace(/\s+/g, "");
+        if (code && !seen.has(code)) {
+          seen.add(code);
+          manualCompletedCodes.push(code);
+        }
+      });
+    }
+
+    function cleanHours(val, fallback) {
+      const n = U.parseDecimal(val);
+      if (!Number.isFinite(n) || n < 0 || n > 10000) return fallback;
+      return Math.round(n * 10) / 10;
+    }
+
+    return {
+      manualCompletedCodes,
+      complementaryHours: cleanHours(raw.complementaryHours, def.complementaryHours),
+      complementaryTargetHours: cleanHours(raw.complementaryTargetHours, def.complementaryTargetHours),
+      extensionExtraHours: cleanHours(raw.extensionExtraHours, def.extensionExtraHours),
+      extensionTargetHours: cleanHours(raw.extensionTargetHours, def.extensionTargetHours),
+      electiveTargetHours: cleanHours(raw.electiveTargetHours, def.electiveTargetHours)
+    };
+  }
+
   function restoreMissingDefaultHolidays() {
     if (!state.transport) state.transport = createDefaultTransportState();
     const existingIds = new Set((state.transport.holidays || []).map(h => h.id));
@@ -684,7 +740,8 @@
       selectedGradeSubjectId: state.selectedGradeSubjectId,
       lastBackupAt: state.lastBackupAt,
       semesters: state.semesters,
-      transport: state.transport
+      transport: state.transport,
+      courseProgress: sanitizeCourseProgress(state.courseProgress)
     });
   }
 
@@ -710,7 +767,7 @@
     }
     const semesters = parsed.semesters.map(sanitizeSemester).filter(Boolean);
     state.semesters = semesters;
-    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport"];
+    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress"];
     state.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "semesters";
     state.activeSemesterId = parsed.activeSemesterId || null;
     state.selectedGradeSubjectId = parsed.selectedGradeSubjectId || null;
@@ -718,6 +775,9 @@
       ? parsed.lastBackupAt
       : null;
     state.transport = parsed.transport ? sanitizeTransport(parsed.transport) : createDefaultTransportState();
+    state.courseProgress = parsed.courseProgress
+      ? sanitizeCourseProgress(parsed.courseProgress)
+      : createDefaultCourseProgressState();
     ensureValidSelections();
     return true;
   }
@@ -768,16 +828,19 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         state.transport = createDefaultTransportState();
+        state.courseProgress = createDefaultCourseProgressState();
         renderSyncStatusDom();
         return;
       }
       const parsed = JSON.parse(raw);
       if (!applyPortalPayloadToState(parsed)) {
         state.transport = createDefaultTransportState();
+        state.courseProgress = createDefaultCourseProgressState();
       }
     } catch (err) {
       console.error("Erro ao carregar localStorage do portal:", err);
       state.transport = createDefaultTransportState();
+      state.courseProgress = createDefaultCourseProgressState();
     }
     renderSyncStatusDom();
   }
@@ -1403,7 +1466,8 @@
       exportedAt,
       activeSemesterId: state.activeSemesterId,
       semesters: state.semesters,
-      transport: state.transport
+      transport: state.transport,
+      courseProgress: sanitizeCourseProgress(state.courseProgress)
     };
     const jsonStr = JSON.stringify(payload, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
@@ -1432,10 +1496,13 @@
         const transport = parsed.transport && typeof parsed.transport === "object"
           ? sanitizeTransport(parsed.transport)
           : null;
-        if (!semesters.length && !transport) {
-          return { kind: "invalid", error: "O arquivo não contém semestres ou dados de transporte válidos." };
+        const courseProgress = parsed.courseProgress && typeof parsed.courseProgress === "object"
+          ? sanitizeCourseProgress(parsed.courseProgress)
+          : null;
+        if (!semesters.length && !transport && !courseProgress) {
+          return { kind: "invalid", error: "O arquivo não contém semestres ou dados válidos." };
         }
-        return { kind: "portal", semesters, transport };
+        return { kind: "portal", semesters, transport, courseProgress };
       }
       // Legacy calculadora-medias.html backup
       const rawLegacySubjects = Array.isArray(parsed)
@@ -1481,7 +1548,9 @@
     DEFAULT_TRANSPORT_CARDS,
     DEFAULT_TRANSPORT_LEGS,
     DEFAULT_UFRRJ_HOLIDAYS,
+    DEFAULT_COURSE_PROGRESS_TARGETS,
     createDefaultTransportState,
+    createDefaultCourseProgressState,
     sanitizeEntry,
     sanitizeSchedule,
     sanitizeAbsence,
@@ -1492,6 +1561,7 @@
     sanitizeTransportLeg,
     sanitizeHoliday,
     sanitizeTransport,
+    sanitizeCourseProgress,
     restoreMissingDefaultHolidays,
     cloneSubjectsWithFreshIds,
     cloneSemestersWithFreshIds,

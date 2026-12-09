@@ -1231,6 +1231,608 @@
     };
   }
 
+  // ============================
+  // Course Progress & Curriculum Prerequisites Engine
+  // ============================
+  function normalizeCurriculumText(str) {
+    if (window.PortalApp && window.PortalApp.SubjectCatalog && typeof window.PortalApp.SubjectCatalog.normalizeText === "function") {
+      return window.PortalApp.SubjectCatalog.normalizeText(str);
+    }
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function normalizeCurriculumCode(str) {
+    return normalizeCurriculumText(str).replace(/\s+/g, "");
+  }
+
+  function getCurriculumCategoryRank(category) {
+    if (category === "Obrigatória") return 0;
+    if (category === "Optativa") return 1;
+    return 2;
+  }
+
+  function getCurriculumTypeKey(category) {
+    if (category === "Obrigatória") return "mandatory";
+    if (category === "Extensão") return "extension";
+    return "elective";
+  }
+
+  function parseCatalogPrerequisites(rawPrereqs, catalogByNormCode, mandatoryHoursByPeriod) {
+    const segments = [];
+    if (Array.isArray(rawPrereqs)) {
+      rawPrereqs.forEach(entry => {
+        if (typeof entry === "string") {
+          entry.split(/[,;+\n]+/).forEach(p => {
+            const trimmed = p.trim();
+            if (trimmed) segments.push(trimmed);
+          });
+        } else if (entry && typeof entry === "object") {
+          if (entry.code) {
+            segments.push(String(entry.code) + (entry.corequisite || entry.isCoreq ? " (co-requisito)" : ""));
+          } else if (Number.isFinite(Number(entry.minHours))) {
+            segments.push(String(entry.minHours) + "h");
+          } else if (Number.isFinite(Number(entry.minPeriod))) {
+            segments.push("Cursando no mínimo " + entry.minPeriod + "º período");
+          }
+        }
+      });
+    } else if (typeof rawPrereqs === "string" && rawPrereqs.trim()) {
+      rawPrereqs.split(/[,;+\n]+/).forEach(p => {
+        const trimmed = p.trim();
+        if (trimmed) segments.push(trimmed);
+      });
+    }
+
+    const parsed = [];
+    const seenCourseKeys = new Set();
+
+    segments.forEach(seg => {
+      const isCoreq = /co[-\s]?requisit/i.test(seg);
+      const codeMatches = seg.match(/\b[A-Za-z]{2,4}\d{3,4}\b/g);
+
+      if (codeMatches && codeMatches.length > 0) {
+        codeMatches.forEach(rawCode => {
+          const cleanCode = rawCode.toUpperCase();
+          const norm = normalizeCurriculumCode(cleanCode);
+          const dedupKey = norm + (isCoreq ? ":co" : ":pre");
+          if (seenCourseKeys.has(dedupKey)) return;
+          seenCourseKeys.add(dedupKey);
+          parsed.push({
+            kind: "course",
+            code: cleanCode,
+            normCode: norm,
+            isCoreq,
+            targetItem: catalogByNormCode[norm] || null,
+            raw: seg
+          });
+        });
+        return;
+      }
+
+      const periodMatch = seg.match(/(\d+)\s*[ºo°]?\s*per[ií]odo/i);
+      if (periodMatch) {
+        const minPeriod = parseInt(periodMatch[1], 10);
+        let requiredHours = 0;
+        Object.keys(mandatoryHoursByPeriod).forEach(pKey => {
+          const pNum = Number(pKey);
+          if (Number.isFinite(pNum) && pNum < minPeriod) {
+            requiredHours += mandatoryHoursByPeriod[pKey];
+          }
+        });
+        parsed.push({
+          kind: "min_period",
+          minPeriod,
+          requiredHours,
+          raw: seg
+        });
+        return;
+      }
+
+      const hoursMatch = seg.match(/(\d+)\s*(?:h\b|horas?\b)/i);
+      if (hoursMatch) {
+        const requiredHours = parseInt(hoursMatch[1], 10);
+        if (Number.isFinite(requiredHours) && requiredHours > 0) {
+          parsed.push({
+            kind: "min_hours",
+            requiredHours,
+            raw: seg
+          });
+          return;
+        }
+      }
+
+      const pctMatch = seg.match(/(\d+)\s*%/);
+      if (pctMatch) {
+        const requiredPercent = parseInt(pctMatch[1], 10);
+        if (Number.isFinite(requiredPercent) && requiredPercent > 0) {
+          parsed.push({
+            kind: "min_percent",
+            requiredPercent,
+            raw: seg
+          });
+          return;
+        }
+      }
+
+      parsed.push({
+        kind: "text",
+        raw: seg
+      });
+    });
+
+    return parsed;
+  }
+
+  function calculateCourseProgress(semesters, activeSemesterId, catalogItems, courseProgressState, activeSemesterSummary) {
+    const items = Array.isArray(catalogItems) ? catalogItems : [];
+    const semList = Array.isArray(semesters) ? semesters : [];
+    const cp = courseProgressState && typeof courseProgressState === "object" ? courseProgressState : {};
+
+    const catalogByNormCode = {};
+    const catalogByNormName = {};
+    const mandatoryHoursByPeriod = {};
+    let mandatoryTargetHours = 0;
+
+    items.forEach(item => {
+      if (!item || !item.code) return;
+      const nCode = normalizeCurriculumCode(item.code);
+      const nName = normalizeCurriculumText(item.name);
+      catalogByNormCode[nCode] = item;
+      if (!catalogByNormName[nName]) catalogByNormName[nName] = [];
+      catalogByNormName[nName].push(item);
+
+      if (item.category === "Obrigatória") {
+        const wl = Number(item.workloadHours) || 0;
+        mandatoryTargetHours += wl;
+        if (item.period != null) {
+          const p = Number(item.period);
+          mandatoryHoursByPeriod[p] = (mandatoryHoursByPeriod[p] || 0) + wl;
+        }
+      }
+    });
+
+    Object.keys(catalogByNormName).forEach(nName => {
+      catalogByNormName[nName].sort((a, b) => {
+        const rankDiff = getCurriculumCategoryRank(a.category) - getCurriculumCategoryRank(b.category);
+        if (rankDiff !== 0) return rankDiff;
+        const pA = a.period != null ? a.period : 99;
+        const pB = b.period != null ? b.period : 99;
+        return pA - pB;
+      });
+    });
+
+    // Cross-reference all subjects across all semesters (reusing activeSemesterSummary when available)
+    const matchesByCode = {};
+    const todayIso = U.getTodayIso();
+
+    semList.forEach(sem => {
+      if (!sem || !Array.isArray(sem.subjects)) return;
+      const isActiveSem = sem.id === activeSemesterId;
+      const semPeriod = calculateSemesterPeriod(sem, todayIso);
+
+      sem.subjects.forEach(sub => {
+        if (!sub) return;
+        const subNormCode = normalizeCurriculumCode(sub.code);
+        const subNormName = normalizeCurriculumText(sub.name);
+
+        let matchedItem = null;
+        if (subNormCode && catalogByNormCode[subNormCode]) {
+          matchedItem = catalogByNormCode[subNormCode];
+        } else if (subNormName && catalogByNormName[subNormName] && catalogByNormName[subNormName].length > 0) {
+          matchedItem = catalogByNormName[subNormName][0];
+        }
+
+        if (!matchedItem) return;
+
+        const grades = (isActiveSem && activeSemesterSummary && activeSemesterSummary.gradesById && activeSemesterSummary.gradesById[sub.id])
+          ? activeSemesterSummary.gradesById[sub.id]
+          : calculateGrades(sub);
+        const absences = (isActiveSem && activeSemesterSummary && activeSemesterSummary.absencesById && activeSemesterSummary.absencesById[sub.id])
+          ? activeSemesterSummary.absencesById[sub.id]
+          : calculateAbsences(sub);
+
+        const isGradeApproved = Boolean(grades.hasGradedItems && grades.status === "approved");
+        const isAbsenceFailed = Boolean(absences.isFailed);
+        const isApproved = isGradeApproved && !isAbsenceFailed;
+
+        let isInProgress = false;
+        if (!isApproved) {
+          if (isActiveSem) {
+            isInProgress = true;
+          } else if (semPeriod.status === "active") {
+            isInProgress = true;
+          } else if (!semPeriod.hasDates && (!grades.hasGradedItems || grades.remainingCount > 0) && !isAbsenceFailed) {
+            isInProgress = true;
+          }
+        }
+
+        if (!matchesByCode[matchedItem.code]) matchesByCode[matchedItem.code] = [];
+        matchesByCode[matchedItem.code].push({
+          semesterId: sem.id,
+          semesterName: sem.name,
+          isActiveSem,
+          subjectId: sub.id,
+          subjectName: sub.name,
+          subjectCode: sub.code || "",
+          workloadHours: Number(sub.workloadHours) || matchedItem.workloadHours,
+          grades,
+          absences,
+          isGradeApproved,
+          isAbsenceFailed,
+          isApproved,
+          isInProgress
+        });
+      });
+    });
+
+    const manualCompletedSet = new Set(
+      (Array.isArray(cp.manualCompletedCodes) ? cp.manualCompletedCodes : [])
+        .map(c => normalizeCurriculumCode(c))
+        .filter(Boolean)
+    );
+
+    // Pass 1: Determine approved & in-progress codes and completed hours
+    const approvedCodes = new Set();
+    const inProgressCodes = new Set();
+    const pass1ByCode = {};
+
+    let mandatoryCompletedHours = 0;
+    let mandatoryInProgressHours = 0;
+    let electiveCompletedHours = 0;
+    let electiveInProgressHours = 0;
+    let extensionCatalogCompletedHours = 0;
+    let extensionCatalogInProgressHours = 0;
+    let manualCompletedCount = 0;
+
+    items.forEach(item => {
+      const records = matchesByCode[item.code] || [];
+      const approvedRecords = records.filter(r => r.isApproved);
+      let approvedRecord = null;
+      if (approvedRecords.length > 0) {
+        approvedRecord = approvedRecords.slice().sort((a, b) => (b.grades.finalAverage || 0) - (a.grades.finalAverage || 0))[0];
+      }
+
+      const inProgressRecord = !approvedRecord
+        ? (records.find(r => r.isInProgress && r.isActiveSem) || records.find(r => r.isInProgress) || null)
+        : null;
+
+      const failedRecord = (!approvedRecord && !inProgressRecord && records.length > 0)
+        ? records[records.length - 1]
+        : null;
+
+      const isManualCompleted = manualCompletedSet.has(normalizeCurriculumCode(item.code));
+      if (isManualCompleted) manualCompletedCount++;
+
+      const isApproved = Boolean(approvedRecord || isManualCompleted);
+      const isInProgress = Boolean(!isApproved && inProgressRecord);
+
+      if (isApproved) {
+        approvedCodes.add(item.code);
+        const wl = Number(item.workloadHours) || 0;
+        if (item.category === "Obrigatória") mandatoryCompletedHours += wl;
+        else if (item.category === "Extensão") extensionCatalogCompletedHours += wl;
+        else electiveCompletedHours += wl;
+      } else if (isInProgress) {
+        inProgressCodes.add(item.code);
+        const wl = Number(item.workloadHours) || 0;
+        if (item.category === "Obrigatória") mandatoryInProgressHours += wl;
+        else if (item.category === "Extensão") extensionCatalogInProgressHours += wl;
+        else electiveInProgressHours += wl;
+      }
+
+      pass1ByCode[item.code] = {
+        records,
+        approvedRecord,
+        inProgressRecord,
+        failedRecord,
+        isManualCompleted,
+        isApproved,
+        isInProgress
+      };
+    });
+
+    const electiveTargetHours = Number.isFinite(Number(cp.electiveTargetHours)) && Number(cp.electiveTargetHours) >= 0
+      ? Number(cp.electiveTargetHours)
+      : 150;
+    const complementaryTargetHours = Number.isFinite(Number(cp.complementaryTargetHours)) && Number(cp.complementaryTargetHours) >= 0
+      ? Number(cp.complementaryTargetHours)
+      : 200;
+    const extensionTargetHours = Number.isFinite(Number(cp.extensionTargetHours)) && Number(cp.extensionTargetHours) >= 0
+      ? Number(cp.extensionTargetHours)
+      : 390;
+
+    const complementaryHours = Number.isFinite(Number(cp.complementaryHours)) && Number(cp.complementaryHours) >= 0
+      ? Number(cp.complementaryHours)
+      : 0;
+    const extensionExtraHours = Number.isFinite(Number(cp.extensionExtraHours)) && Number(cp.extensionExtraHours) >= 0
+      ? Number(cp.extensionExtraHours)
+      : 0;
+
+    const extensionCompletedTotal = extensionCatalogCompletedHours + extensionExtraHours;
+
+    const effectiveMandatoryHours = Math.min(mandatoryCompletedHours, mandatoryTargetHours);
+    const effectiveElectiveHours = Math.min(electiveCompletedHours, electiveTargetHours);
+    const effectiveExtensionHours = Math.min(extensionCompletedTotal, extensionTargetHours);
+    const effectiveComplementaryHours = Math.min(complementaryHours, complementaryTargetHours);
+
+    const totalTargetHours = mandatoryTargetHours + electiveTargetHours + extensionTargetHours + complementaryTargetHours;
+    const totalEffectiveCompletedHours = effectiveMandatoryHours + effectiveElectiveHours + effectiveExtensionHours + effectiveComplementaryHours;
+    const rawTotalCompletedHours = mandatoryCompletedHours + electiveCompletedHours + extensionCompletedTotal + complementaryHours;
+    const totalInProgressHours = mandatoryInProgressHours + electiveInProgressHours + extensionCatalogInProgressHours;
+    const overallPercent = totalTargetHours > 0
+      ? Math.min(100, (totalEffectiveCompletedHours / totalTargetHours) * 100)
+      : 0;
+
+    const mandatoryPercent = mandatoryTargetHours > 0
+      ? Math.min(100, (mandatoryCompletedHours / mandatoryTargetHours) * 100)
+      : 100;
+    const electivePercent = electiveTargetHours > 0
+      ? Math.min(100, (electiveCompletedHours / electiveTargetHours) * 100)
+      : 100;
+    const extensionPercent = extensionTargetHours > 0
+      ? Math.min(100, (extensionCompletedTotal / extensionTargetHours) * 100)
+      : 100;
+    const complementaryPercent = complementaryTargetHours > 0
+      ? Math.min(100, (complementaryHours / complementaryTargetHours) * 100)
+      : 100;
+
+    const extraActivitiesTargetHours = complementaryTargetHours + extensionTargetHours;
+    const extraActivitiesCompletedHours = effectiveComplementaryHours + effectiveExtensionHours;
+    const extraActivitiesRawCompletedHours = complementaryHours + extensionCompletedTotal;
+    const extraActivitiesPercent = extraActivitiesTargetHours > 0
+      ? Math.min(100, (extraActivitiesCompletedHours / extraActivitiesTargetHours) * 100)
+      : 100;
+
+    // Pass 2: Evaluate prerequisites and assign final status
+    const counts = {
+      total: 0,
+      approved: 0,
+      in_progress: 0,
+      available: 0,
+      blocked: 0
+    };
+    const mandatoryCounts = { total: 0, approved: 0, in_progress: 0, available: 0, blocked: 0 };
+    const electiveCounts = { total: 0, approved: 0, in_progress: 0, available: 0, blocked: 0 };
+    const extensionCounts = { total: 0, approved: 0, in_progress: 0, available: 0, blocked: 0 };
+
+    const enrichedItems = items.map(item => {
+      const p1 = pass1ByCode[item.code];
+      const parsedPrereqs = parseCatalogPrerequisites(item.prerequisites, catalogByNormCode, mandatoryHoursByPeriod);
+
+      const evaluatedPrereqs = parsedPrereqs.map(req => {
+        if (req.kind === "course") {
+          const met = req.isCoreq
+            ? (approvedCodes.has(req.code) || inProgressCodes.has(req.code))
+            : approvedCodes.has(req.code);
+          const targetName = req.targetItem ? req.targetItem.name : "";
+          return {
+            kind: "course",
+            code: req.code,
+            name: targetName,
+            isCoreq: req.isCoreq,
+            met,
+            label: req.code + (targetName ? " — " + targetName : "") + (req.isCoreq ? " (co-requisito)" : ""),
+            shortLabel: req.code + (req.isCoreq ? " (co-req.)" : "")
+          };
+        }
+        if (req.kind === "min_period") {
+          const met = totalEffectiveCompletedHours + EPSILON >= req.requiredHours;
+          const remaining = Math.max(0, Math.round(req.requiredHours - totalEffectiveCompletedHours));
+          return {
+            kind: "min_period",
+            minPeriod: req.minPeriod,
+            requiredHours: req.requiredHours,
+            met,
+            label: "Mínimo " + req.minPeriod + "º período (" + Math.round(totalEffectiveCompletedHours) + "h / " + req.requiredHours + "h)",
+            shortLabel: "Mín. " + req.minPeriod + "º período (faltam " + remaining + "h)"
+          };
+        }
+        if (req.kind === "min_hours") {
+          const met = totalEffectiveCompletedHours + EPSILON >= req.requiredHours;
+          const remaining = Math.max(0, Math.round(req.requiredHours - totalEffectiveCompletedHours));
+          return {
+            kind: "min_hours",
+            requiredHours: req.requiredHours,
+            met,
+            label: "Mínimo " + req.requiredHours + "h concluídas (" + Math.round(totalEffectiveCompletedHours) + "h / " + req.requiredHours + "h)",
+            shortLabel: "Mín. " + req.requiredHours + "h (faltam " + remaining + "h)"
+          };
+        }
+        if (req.kind === "min_percent") {
+          const met = overallPercent + EPSILON >= req.requiredPercent;
+          return {
+            kind: "min_percent",
+            requiredPercent: req.requiredPercent,
+            met,
+            label: "Mínimo " + req.requiredPercent + "% integralizado (atual: " + Math.round(overallPercent) + "%)",
+            shortLabel: "Mín. " + req.requiredPercent + "% do curso"
+          };
+        }
+        return {
+          kind: "text",
+          met: true,
+          label: req.raw,
+          shortLabel: req.raw
+        };
+      });
+
+      const missingPrereqs = evaluatedPrereqs.filter(p => !p.met);
+
+      let status = "available";
+      if (p1.isApproved) status = "approved";
+      else if (p1.isInProgress) status = "in_progress";
+      else if (missingPrereqs.length > 0) status = "blocked";
+      else status = "available";
+
+      const typeKey = getCurriculumTypeKey(item.category);
+      counts.total++;
+      counts[status]++;
+      if (typeKey === "mandatory") {
+        mandatoryCounts.total++;
+        mandatoryCounts[status]++;
+      } else if (typeKey === "extension") {
+        extensionCounts.total++;
+        extensionCounts[status]++;
+      } else {
+        electiveCounts.total++;
+        electiveCounts[status]++;
+      }
+
+      return {
+        item,
+        code: item.code,
+        name: item.name,
+        workloadHours: item.workloadHours,
+        category: item.category,
+        typeKey,
+        period: item.period,
+        status,
+        isApproved: p1.isApproved,
+        isManualCompleted: p1.isManualCompleted,
+        approvedRecord: p1.approvedRecord,
+        inProgressRecord: p1.inProgressRecord,
+        failedRecord: p1.failedRecord,
+        records: p1.records,
+        prerequisites: evaluatedPrereqs,
+        missingPrereqs
+      };
+    });
+
+    // Group by period (1..10) + Optativas + Extensão
+    const periodMap = {};
+    const electiveItems = [];
+    const extensionItems = [];
+
+    enrichedItems.forEach(entry => {
+      if (entry.typeKey === "mandatory" && entry.period != null) {
+        if (!periodMap[entry.period]) periodMap[entry.period] = [];
+        periodMap[entry.period].push(entry);
+      } else if (entry.typeKey === "extension") {
+        extensionItems.push(entry);
+      } else {
+        electiveItems.push(entry);
+      }
+    });
+
+    function buildGroupSummary(key, title, subtitle, typeKey, period, groupItems) {
+      let totalHours = 0;
+      let completedHours = 0;
+      let approved = 0;
+      let inProgress = 0;
+      let available = 0;
+      let blocked = 0;
+      groupItems.forEach(entry => {
+        totalHours += Number(entry.workloadHours) || 0;
+        if (entry.status === "approved") {
+          completedHours += Number(entry.workloadHours) || 0;
+          approved++;
+        } else if (entry.status === "in_progress") {
+          inProgress++;
+        } else if (entry.status === "available") {
+          available++;
+        } else {
+          blocked++;
+        }
+      });
+      return {
+        key,
+        title,
+        subtitle,
+        typeKey,
+        period,
+        items: groupItems,
+        totalCount: groupItems.length,
+        totalHours,
+        completedHours,
+        approvedCount: approved,
+        inProgressCount: inProgress,
+        availableCount: available,
+        blockedCount: blocked
+      };
+    }
+
+    const periodNumbers = Object.keys(periodMap).map(Number).sort((a, b) => a - b);
+    const groups = periodNumbers.map(p =>
+      buildGroupSummary(
+        "period_" + p,
+        p + "º Período",
+        "Disciplinas obrigatórias recomendadas",
+        "mandatory",
+        p,
+        periodMap[p]
+      )
+    );
+
+    if (electiveItems.length > 0) {
+      groups.push(
+        buildGroupSummary(
+          "electives",
+          "Optativas",
+          "Meta de " + electiveTargetHours + "h em disciplinas optativas",
+          "elective",
+          null,
+          electiveItems
+        )
+      );
+    }
+
+    if (extensionItems.length > 0) {
+      groups.push(
+        buildGroupSummary(
+          "extensions",
+          "Atividades de Extensão (AEIZ)",
+          "Meta de " + extensionTargetHours + "h em extensão curricular",
+          "extension",
+          null,
+          extensionItems
+        )
+      );
+    }
+
+    return {
+      items: enrichedItems,
+      groups,
+      counts,
+      mandatoryCounts,
+      electiveCounts,
+      extensionCounts,
+      manualCompletedCount,
+      hours: {
+        totalTarget: totalTargetHours,
+        totalEffectiveCompleted: totalEffectiveCompletedHours,
+        rawTotalCompleted: rawTotalCompletedHours,
+        totalInProgress: totalInProgressHours,
+        overallPercent,
+        mandatoryCompleted: mandatoryCompletedHours,
+        mandatoryInProgress: mandatoryInProgressHours,
+        mandatoryTarget: mandatoryTargetHours,
+        mandatoryPercent,
+        electiveCompleted: electiveCompletedHours,
+        electiveInProgress: electiveInProgressHours,
+        electiveTarget: electiveTargetHours,
+        electivePercent,
+        extensionCatalogCompleted: extensionCatalogCompletedHours,
+        extensionCatalogInProgress: extensionCatalogInProgressHours,
+        extensionExtra: extensionExtraHours,
+        extensionCompletedTotal,
+        extensionTarget: extensionTargetHours,
+        extensionPercent,
+        complementaryCompleted: complementaryHours,
+        complementaryTarget: complementaryTargetHours,
+        complementaryPercent,
+        extraActivitiesCompleted: extraActivitiesCompletedHours,
+        extraActivitiesRawCompleted: extraActivitiesRawCompletedHours,
+        extraActivitiesTarget: extraActivitiesTargetHours,
+        extraActivitiesPercent
+      }
+    };
+  }
+
   window.PortalApp.Calc = {
     calculateGrades,
     calculateAbsences,
@@ -1250,6 +1852,8 @@
     resolveTransportPeriodRange,
     calculateTransportPeriod,
     calculateCardAutonomy,
-    calculateTransportOverview
+    calculateTransportOverview,
+    parseCatalogPrerequisites,
+    calculateCourseProgress
   };
 })();
