@@ -84,7 +84,6 @@
     ST.state.activeTab = tabName;
     closeMobileNavSheet();
     closeUtilitiesMenu();
-    Storage.saveLocalUiPreferences();
     renderAll();
     if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
       window.scrollTo(0, 0);
@@ -1070,6 +1069,8 @@
     registerWebManifestIfHttp();
     registerServiceWorker();
     Storage.loadState();
+    ST.state.activeTab = "semesters";
+    ST.uiState.semestersSubTab = "current";
     restoreSidebarPreference();
 
     // Desktop collapsible sidebar toggle

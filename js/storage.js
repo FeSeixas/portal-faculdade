@@ -182,9 +182,12 @@
 
   const currentYM = U.getCurrentYearMonth();
 
+  const DEFAULT_ACTIVE_TAB = "semesters";
+  const VALID_TABS = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress", "news"];
+
   const state = {
     version: 1,
-    activeTab: "semesters",
+    activeTab: DEFAULT_ACTIVE_TAB,
     activeSemesterId: null,
     selectedGradeSubjectId: null,
     lastBackupAt: null,
@@ -1133,7 +1136,6 @@
     syncCourseProgressHoursFromCertificates(cleanCourseProgress, cleanCertificates);
     return JSON.stringify({
       version: 1,
-      activeTab: state.activeTab,
       activeSemesterId: state.activeSemesterId,
       selectedGradeSubjectId: state.selectedGradeSubjectId,
       lastBackupAt: state.lastBackupAt,
@@ -1153,7 +1155,19 @@
   function writeLocalCacheOnly() {
     ensureValidSelections();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const localPayload = {
+        version: state.version,
+        activeSemesterId: state.activeSemesterId,
+        selectedGradeSubjectId: state.selectedGradeSubjectId,
+        lastBackupAt: state.lastBackupAt,
+        semesters: state.semesters,
+        transport: state.transport,
+        courseProgress: state.courseProgress,
+        certificates: state.certificates,
+        enrollmentPlanner: state.enrollmentPlanner,
+        newsPrefs: state.newsPrefs
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(localPayload));
       return true;
     } catch (err) {
       console.error("Erro ao salvar localStorage:", err);
@@ -1168,8 +1182,8 @@
     }
     const semesters = parsed.semesters.map(sanitizeSemester).filter(Boolean);
     state.semesters = semesters;
-    const validTabs = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress", "news"];
-    state.activeTab = validTabs.includes(parsed.activeTab) ? parsed.activeTab : "semesters";
+    // Aba ativa é estado transitório da sessão: nunca restaurar aba salva de localStorage/nuvem
+    state.activeTab = VALID_TABS.includes(state.activeTab) ? state.activeTab : DEFAULT_ACTIVE_TAB;
     state.activeSemesterId = parsed.activeSemesterId || null;
     state.selectedGradeSubjectId = parsed.selectedGradeSubjectId || null;
     state.lastBackupAt = typeof parsed.lastBackupAt === "string" && Number.isFinite(new Date(parsed.lastBackupAt).getTime())
@@ -1238,6 +1252,8 @@
   function loadState() {
     loadSyncMeta();
     bindNetworkListeners();
+    state.activeTab = DEFAULT_ACTIVE_TAB;
+    uiState.semestersSubTab = "current";
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -1401,7 +1417,7 @@
   }
 
   function saveLocalUiPreferences() {
-    // Persiste apenas preferências locais de navegação (aba/semestre/matéria selecionada) sem disparar escrita no Firestore
+    // Persiste apenas preferências locais de seleção (semestre/matéria selecionada) sem disparar escrita no Firestore
     return writeLocalCacheOnly();
   }
 
