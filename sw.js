@@ -4,9 +4,10 @@
 "use strict";
 
 const CACHE_PREFIX = "portal-faculdade-";
-const APP_CACHE = "portal-faculdade-v2";
+const APP_CACHE = "portal-faculdade-v3";
 const CDN_CACHE = "portal-faculdade-cdn-v1";
 const ACTIVE_CACHES = new Set([APP_CACHE, CDN_CACHE]);
+const NETWORK_TIMEOUT_MS = 6000;
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -86,12 +87,36 @@ function isLikelyOffline() {
   return typeof self.navigator !== "undefined" && self.navigator.onLine === false;
 }
 
-async function precacheLocalAsset(cache, relPath) {
-  const fullUrl = resolveInScope(relPath);
-  const res = await fetch(new Request(fullUrl, { cache: "reload" }));
-  if (res && res.ok) {
-    await cache.put(fullUrl, res);
+function fetchWithTimeout(request, timeoutMs) {
+  if (typeof AbortController === "undefined" || !timeoutMs || timeoutMs <= 0) {
+    return fetch(request);
   }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+async function precacheLocalAsset(cache, relPath, required) {
+  const fullUrl = resolveInScope(relPath);
+  try {
+    const res = await fetch(new Request(fullUrl, { cache: "reload" }));
+    if (res && res.ok) {
+      await cache.put(fullUrl, res);
+      return true;
+    }
+  } catch (err) {
+    // Tenta reaproveitar cópia já existente em cache anterior se o asset for obrigatório
+  }
+
+  if (required) {
+    const existing = await caches.match(fullUrl);
+    if (existing && existing.ok) {
+      await cache.put(fullUrl, existing.clone());
+      return true;
+    }
+    throw new Error("Falha ao pré-cachear recurso essencial: " + relPath);
+  }
+  return false;
 }
 
 async function precacheCdnAsset(cache, url) {
@@ -134,21 +159,26 @@ async function handleNavigationRequest(request) {
     return cache.match(rootUrl);
   };
 
-  if (isLikelyOffline()) {
-    const cached = await getCachedShell();
-    if (cached) return cached;
+  const cachedShell = await getCachedShell();
+  if (isLikelyOffline() && cachedShell) {
+    return cachedShell;
   }
 
   try {
-    const networkRes = await fetch(request);
+    const networkRes = cachedShell
+      ? await fetchWithTimeout(request, NETWORK_TIMEOUT_MS)
+      : await fetch(request);
     if (networkRes && networkRes.ok) {
       await cache.put(indexUrl, networkRes.clone());
       await cache.put(rootUrl, networkRes.clone());
+      return networkRes;
+    }
+    if (cachedShell && (!networkRes || networkRes.status >= 500)) {
+      return cachedShell;
     }
     return networkRes;
   } catch (err) {
-    const cached = await getCachedShell();
-    if (cached) return cached;
+    if (cachedShell) return cachedShell;
     return new Response(
       "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/><title>Portal Faculdade — Offline</title></head><body style=\"background:#090d16;color:#f1f5f9;font-family:system-ui,sans-serif;padding:24px;\"><h1>Portal Faculdade</h1><p>Sem conexão com a internet e cache inicial ainda não disponível. Reconecte-se uma vez para ativar o modo offline.</p></body></html>",
       { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
@@ -168,23 +198,23 @@ async function handleNewsFeedRequest(request) {
     return null;
   };
 
-  if (isLikelyOffline()) {
-    const cached = await getCachedFeed();
-    if (cached) return cached;
+  const cachedFeed = await getCachedFeed();
+  if (isLikelyOffline() && cachedFeed) {
+    return cachedFeed;
   }
 
   try {
-    const networkRes = await fetch(request);
+    const networkRes = cachedFeed
+      ? await fetchWithTimeout(request, NETWORK_TIMEOUT_MS)
+      : await fetch(request);
     if (networkRes && networkRes.ok) {
       await cache.put(cleanNewsUrl, networkRes.clone());
       return networkRes;
     }
-    const cached = await getCachedFeed();
-    if (cached) return cached;
+    if (cachedFeed) return cachedFeed;
     return networkRes;
   } catch (err) {
-    const cached = await getCachedFeed();
-    if (cached) return cached;
+    if (cachedFeed) return cachedFeed;
     return new Response(
       JSON.stringify({ error: "offline", items: [] }),
       {
@@ -211,20 +241,25 @@ async function handleAppAssetRequest(request) {
     return cache.match(request, { ignoreSearch: true });
   };
 
-  if (isLikelyOffline()) {
-    const cached = await getCachedAsset();
-    if (cached) return cached;
+  const cachedAsset = await getCachedAsset();
+  if (isLikelyOffline() && cachedAsset) {
+    return cachedAsset;
   }
 
   try {
-    const networkRes = await fetch(request);
+    const networkRes = cachedAsset
+      ? await fetchWithTimeout(request, NETWORK_TIMEOUT_MS)
+      : await fetch(request);
     if (networkRes && networkRes.ok) {
       await cache.put(cleanUrl, networkRes.clone());
+      return networkRes;
+    }
+    if (cachedAsset && (!networkRes || networkRes.status >= 500)) {
+      return cachedAsset;
     }
     return networkRes;
   } catch (err) {
-    const cached = await getCachedAsset();
-    if (cached) return cached;
+    if (cachedAsset) return cachedAsset;
     return new Response("", { status: 504, statusText: "Offline" });
   }
 }
@@ -238,7 +273,7 @@ async function handleFirebaseSdkRequest(request) {
 
   if (!isLikelyOffline()) {
     try {
-      const networkRes = await fetch(request);
+      const networkRes = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
       if (networkRes && (networkRes.ok || networkRes.type === "opaque")) {
         await cache.put(request.url, networkRes.clone());
         return networkRes;
@@ -265,8 +300,8 @@ self.addEventListener("install", (event) => {
   const isFirstInstall = !self.registration || !self.registration.active;
   event.waitUntil((async () => {
     const appCache = await caches.open(APP_CACHE);
-    const allLocal = APP_SHELL_ASSETS.concat(OPTIONAL_LOCAL_ASSETS);
-    await Promise.allSettled(allLocal.map((path) => precacheLocalAsset(appCache, path)));
+    await Promise.all(APP_SHELL_ASSETS.map((path) => precacheLocalAsset(appCache, path, true)));
+    await Promise.allSettled(OPTIONAL_LOCAL_ASSETS.map((path) => precacheLocalAsset(appCache, path, false)));
 
     const cdnCache = await caches.open(CDN_CACHE);
     await Promise.allSettled(FIREBASE_SDK_URLS.map((url) => precacheCdnAsset(cdnCache, url)));

@@ -92,29 +92,34 @@
     return { label: "Optativa", cls: "cat-optativa" };
   }
 
-  function matchesFilters(entry) {
-    const statusFilter = ST.uiState.progressFilterStatus || "all";
-    const typeFilter = ST.uiState.progressFilterType || "all";
-    const rawSearch = String(ST.uiState.progressSearch || "").trim();
+  function prepareSearchSpec(rawSearch) {
+    const trimmed = String(rawSearch || "").trim();
+    if (!trimmed) return null;
+    const normQ = Catalog ? Catalog.normalizeText(trimmed) : trimmed.toLowerCase();
+    return {
+      normQ,
+      compactQ: normQ.replace(/\s+/g, ""),
+      tokens: normQ.split(" ").filter(Boolean)
+    };
+  }
 
+  function matchesFilters(entry, statusFilter, typeFilter, searchSpec) {
     if (statusFilter !== "all" && entry.status !== statusFilter) {
       return false;
     }
     if (typeFilter !== "all" && entry.typeKey !== typeFilter) {
       return false;
     }
-    if (rawSearch) {
-      const normQ = Catalog ? Catalog.normalizeText(rawSearch) : rawSearch.toLowerCase();
-      const compactQ = normQ.replace(/\s+/g, "");
-      const normCode = (Catalog ? Catalog.normalizeText(entry.code) : entry.code.toLowerCase()).replace(/\s+/g, "");
-      const normName = Catalog ? Catalog.normalizeText(entry.name) : entry.name.toLowerCase();
-
-      if (normCode.indexOf(compactQ) === -1 && normName.indexOf(normQ) === -1) {
-        const tokens = normQ.split(" ").filter(Boolean);
-        if (tokens.length <= 1) return false;
-        const combined = normCode + " " + normName;
-        for (let i = 0; i < tokens.length; i++) {
-          if (combined.indexOf(tokens[i]) === -1) return false;
+    if (searchSpec) {
+      if (entry._normCode === undefined) {
+        entry._normCode = (Catalog ? Catalog.normalizeText(entry.code) : String(entry.code || "").toLowerCase()).replace(/\s+/g, "");
+        entry._normName = Catalog ? Catalog.normalizeText(entry.name) : String(entry.name || "").toLowerCase();
+      }
+      if (entry._normCode.indexOf(searchSpec.compactQ) === -1 && entry._normName.indexOf(searchSpec.normQ) === -1) {
+        if (searchSpec.tokens.length <= 1) return false;
+        const combined = entry._normCode + " " + entry._normName;
+        for (let i = 0; i < searchSpec.tokens.length; i++) {
+          if (combined.indexOf(searchSpec.tokens[i]) === -1) return false;
         }
       }
     }
@@ -643,10 +648,13 @@
 
   function renderResultsHtml(report, activeSem) {
     const searchQuery = String(ST.uiState.progressSearch || "").trim();
+    const statusFilter = ST.uiState.progressFilterStatus || "all";
+    const typeFilter = ST.uiState.progressFilterType || "all";
+    const searchSpec = prepareSearchSpec(searchQuery);
     const hasActiveFilter = Boolean(
       searchQuery ||
-      (ST.uiState.progressFilterStatus && ST.uiState.progressFilterStatus !== "all") ||
-      (ST.uiState.progressFilterType && ST.uiState.progressFilterType !== "all")
+      statusFilter !== "all" ||
+      typeFilter !== "all"
     );
     const collapsedMap = ST.uiState.progressCollapsedGroups || {};
 
@@ -654,7 +662,7 @@
     const groupsHtml = [];
 
     report.groups.forEach(group => {
-      const filteredItems = group.items.filter(matchesFilters);
+      const filteredItems = group.items.filter(entry => matchesFilters(entry, statusFilter, typeFilter, searchSpec));
       if (!filteredItems.length) return;
       visibleTotal += filteredItems.length;
 
@@ -789,7 +797,6 @@
     const resultsEl = document.getElementById("progressResultsArea");
     if (resultsEl) {
       resultsEl.innerHTML = results.html;
-      bindResultAreaEvents(resultsEl);
     }
 
     const summaryEl = document.getElementById("progressFilterSummary");
@@ -1027,49 +1034,54 @@
 
   function bindResultAreaEvents(scope) {
     const root = scope || document.getElementById("progressResultsArea");
-    if (!root) return;
+    if (!root || root.dataset.delegatedBound === "1") return;
+    root.dataset.delegatedBound = "1";
 
-    const btnEmptyReset = root.querySelector("#btnResetProgressFiltersEmpty");
-    if (btnEmptyReset) {
-      btnEmptyReset.addEventListener("click", resetAllFilters);
-    }
+    root.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target || typeof target.closest !== "function") return;
 
-    root.querySelectorAll("[data-toggle-group]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const key = btn.getAttribute("data-toggle-group");
+      if (target.closest("#btnResetProgressFiltersEmpty")) {
+        resetAllFilters();
+        return;
+      }
+
+      const toggleGroupBtn = target.closest("[data-toggle-group]");
+      if (toggleGroupBtn) {
+        const key = toggleGroupBtn.getAttribute("data-toggle-group");
         if (!key) return;
         if (!ST.uiState.progressCollapsedGroups || typeof ST.uiState.progressCollapsedGroups !== "object") {
           ST.uiState.progressCollapsedGroups = {};
         }
         ST.uiState.progressCollapsedGroups[key] = !ST.uiState.progressCollapsedGroups[key];
         updateFilteredViewOnly();
-      });
-    });
+        return;
+      }
 
-    root.querySelectorAll("[data-pull-catalog-code]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const code = btn.getAttribute("data-pull-catalog-code");
+      const pullBtn = target.closest("[data-pull-catalog-code]");
+      if (pullBtn) {
+        const code = pullBtn.getAttribute("data-pull-catalog-code");
         const item = Catalog && typeof Catalog.findByCode === "function" ? Catalog.findByCode(code) : null;
         if (item && window.PortalApp.TabSemesters && typeof window.PortalApp.TabSemesters.openSubjectModal === "function") {
           window.PortalApp.TabSemesters.openSubjectModal(null, item);
         }
-      });
-    });
+        return;
+      }
 
-    root.querySelectorAll("[data-toggle-manual-code]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        toggleManualCompleted(btn.getAttribute("data-toggle-manual-code"));
-      });
-    });
+      const manualBtn = target.closest("[data-toggle-manual-code]");
+      if (manualBtn) {
+        toggleManualCompleted(manualBtn.getAttribute("data-toggle-manual-code"));
+        return;
+      }
 
-    root.querySelectorAll("[data-open-progress-grades]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const subId = btn.getAttribute("data-open-progress-grades");
+      const gradesBtn = target.closest("[data-open-progress-grades]");
+      if (gradesBtn) {
+        const subId = gradesBtn.getAttribute("data-open-progress-grades");
         if (subId) {
           ST.state.selectedGradeSubjectId = subId;
           window.PortalApp.setActiveTab("grades");
         }
-      });
+      }
     });
   }
 
@@ -1188,16 +1200,27 @@
 
     // Search input (live in-memory filter, zero Firestore writes, preserves focus)
     const searchInput = document.getElementById("progressSearchInput");
+    let progressSearchTimer = null;
     if (searchInput) {
       searchInput.addEventListener("input", () => {
         ST.uiState.progressSearch = searchInput.value;
-        updateFilteredViewOnly();
+        const clearBtn = document.getElementById("btnClearProgressSearch");
+        if (clearBtn) clearBtn.classList.toggle("hidden", !ST.uiState.progressSearch);
+        if (progressSearchTimer) clearTimeout(progressSearchTimer);
+        progressSearchTimer = setTimeout(() => {
+          progressSearchTimer = null;
+          updateFilteredViewOnly();
+        }, 80);
       });
     }
 
     const btnClearSearch = document.getElementById("btnClearProgressSearch");
     if (btnClearSearch) {
       btnClearSearch.addEventListener("click", () => {
+        if (progressSearchTimer) {
+          clearTimeout(progressSearchTimer);
+          progressSearchTimer = null;
+        }
         ST.uiState.progressSearch = "";
         if (searchInput) {
           searchInput.value = "";

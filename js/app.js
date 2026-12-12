@@ -430,9 +430,11 @@
       const planner = ST.state.enrollmentPlanner;
       const draftItems = planner && Array.isArray(planner.items) ? planner.items : [];
       if (draftItems.length > 0) {
-        const analysis = typeof Calc.analyzeEnrollmentPlanner === "function"
-          ? Calc.analyzeEnrollmentPlanner(planner, ST.state.transport)
-          : { conflictCount: 0 };
+        const analysis = (renderCtx && renderCtx.plannerAnalysis)
+          ? renderCtx.plannerAnalysis
+          : (typeof Calc.analyzeEnrollmentPlanner === "function"
+            ? Calc.analyzeEnrollmentPlanner(planner, ST.state.transport)
+            : { conflictCount: 0 });
         badgePlanner.textContent = String(draftItems.length);
         badgePlanner.classList.toggle("alert", Boolean(analysis && analysis.conflictCount > 0));
         badgePlanner.classList.remove("hidden");
@@ -443,6 +445,13 @@
       }
     }
 
+    updateNewsBadge(true);
+
+    syncMirroredNavBadges();
+    renderBackupHeaderMeta();
+  }
+
+  function updateNewsBadge(skipMirrorSync) {
     const badgeNews = document.getElementById("badgeNews");
     if (badgeNews && App.TabNews && typeof App.TabNews.getUnreadCount === "function") {
       const unread = App.TabNews.getUnreadCount();
@@ -453,9 +462,9 @@
         badgeNews.classList.add("hidden");
       }
     }
-
-    syncMirroredNavBadges();
-    renderBackupHeaderMeta();
+    if (!skipMirrorSync) {
+      syncMirroredNavBadges();
+    }
   }
 
   function renderActiveTab(renderCtx) {
@@ -493,10 +502,16 @@
     const activeSem = Storage.getActiveSemester();
     const summary = Calc.calculateSemesterSummary(activeSem);
     const catalogItems = App.SubjectCatalog && Array.isArray(App.SubjectCatalog.items) ? App.SubjectCatalog.items : [];
+    const planner = ST.state.enrollmentPlanner;
+    const hasPlannerItems = Boolean(planner && Array.isArray(planner.items) && planner.items.length > 0);
+    const plannerAnalysis = (hasPlannerItems || ST.state.activeTab === "semesters") && typeof Calc.analyzeEnrollmentPlanner === "function"
+      ? Calc.analyzeEnrollmentPlanner(planner, ST.state.transport)
+      : null;
     const renderCtx = {
       activeSem,
       summary,
       eventsSummary: Calc.getSemesterEventsSummary(activeSem),
+      plannerAnalysis,
       courseProgress: Calc.calculateCourseProgress(
         ST.state.semesters,
         activeSem ? activeSem.id : ST.state.activeSemesterId,
@@ -967,10 +982,20 @@
         swUserRequestedUpdate = true;
         btnApply.disabled = true;
         btnApply.textContent = "Atualizando...";
+        if (waitingWorker.state === "activated" || waitingWorker.state === "redundant") {
+          if (!swUpdateReloading) {
+            swUpdateReloading = true;
+            window.location.reload();
+          }
+          return;
+        }
         try {
           waitingWorker.postMessage({ type: "SKIP_WAITING" });
         } catch (err) {
-          window.location.reload();
+          if (!swUpdateReloading) {
+            swUpdateReloading = true;
+            window.location.reload();
+          }
         }
       });
     }
@@ -995,6 +1020,8 @@
 
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (swUpdateReloading) return;
+      const existingToast = document.getElementById("swUpdateToast");
+      if (existingToast) existingToast.remove();
       if (swUserRequestedUpdate) {
         swUpdateReloading = true;
         window.location.reload();
@@ -1007,7 +1034,7 @@
 
     const doRegister = () => {
       navigator.serviceWorker
-        .register("./sw.js", { scope: "./" })
+        .register("./sw.js", { scope: "./", updateViaCache: "none" })
         .then((registration) => {
           if (registration.waiting && navigator.serviceWorker.controller) {
             showServiceWorkerUpdateToast(registration.waiting);
@@ -1227,6 +1254,7 @@
   App.openEnrollmentPlanner = openEnrollmentPlanner;
   App.renderAll = renderAll;
   App.renderTopbar = renderTopbar;
+  App.updateNewsBadge = updateNewsBadge;
   App.renderActiveTab = renderActiveTab;
   App.openLegacyImportDialog = openLegacyImportDialog;
   App.loadDemoSemester = loadDemoSemester;

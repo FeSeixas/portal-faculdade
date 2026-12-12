@@ -341,6 +341,13 @@
     const toastType = type || "info";
     const container = document.getElementById("toastContainer");
     if (!container) return;
+    // Evita acúmulo excessivo de toasts transitórios em cliques rápidos (preservando aviso de atualização do SW)
+    const transientToasts = container.querySelectorAll(".toast:not(#swUpdateToast)");
+    if (transientToasts.length >= 4) {
+      for (let i = 0; i <= transientToasts.length - 4; i++) {
+        transientToasts[i].remove();
+      }
+    }
     const el = document.createElement("div");
     el.className = "toast " + toastType;
     const dotColor = toastType === "success" ? "#34d399" : toastType === "error" ? "#f87171" : "#818cf8";

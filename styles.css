@@ -2026,6 +2026,7 @@ select:focus-visible {
   box-shadow: var(--shadow-md);
   position: sticky;
   top: 122px;
+  min-width: 0;
 }
 
 .sidebar-header {
@@ -2057,6 +2058,7 @@ select:focus-visible {
 
 .subject-item {
   width: 100%;
+  min-width: 0;
   text-align: left;
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
@@ -5842,6 +5844,8 @@ select:focus-visible {
   flex-direction: column;
   gap: 9px;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
   transition: border-color var(--transition), background var(--transition);
 }
 
@@ -6645,6 +6649,8 @@ select:focus-visible {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
   transition: border-color var(--transition), opacity var(--transition), background var(--transition);
 }
 
@@ -7122,7 +7128,7 @@ select:focus-visible {
   .progress-kpi-grid,
   .cr-analytics-grid,
   .planner-workspace-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .news-shortcuts-grid {
@@ -7130,7 +7136,7 @@ select:focus-visible {
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar {
@@ -7210,7 +7216,7 @@ select:focus-visible {
   .progress-extra-inputs,
   .cr-goal-inputs-grid,
   .news-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cr-evolution-foot {

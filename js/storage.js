@@ -864,7 +864,65 @@
   let explicitSignInPending = false;
   let networkListenersBound = false;
   let hasHydratedCloudInSession = false;
+  let firebaseSdkLoadPromise = null;
   const syncListeners = [];
+
+  const FIREBASE_SDK_SCRIPTS = [
+    "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
+    "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js",
+    "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"
+  ];
+
+  function hasFirebaseSdk() {
+    return Boolean(
+      typeof window !== "undefined" &&
+      typeof window.firebase !== "undefined" &&
+      typeof window.firebase.initializeApp === "function" &&
+      typeof window.firebase.auth === "function" &&
+      typeof window.firebase.firestore === "function"
+    );
+  }
+
+  function loadScriptTag(src, timeoutMs) {
+    return new Promise((resolve) => {
+      if (typeof document === "undefined" || !document.head) {
+        resolve(false);
+        return;
+      }
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = false;
+      script.onload = () => done(true);
+      script.onerror = () => done(false);
+      const timer = setTimeout(() => done(false), timeoutMs || 7000);
+      document.head.appendChild(script);
+    });
+  }
+
+  function ensureFirebaseSdkLoaded() {
+    if (hasFirebaseSdk()) return Promise.resolve(true);
+    if (isNavigatorOffline()) return Promise.resolve(false);
+    if (firebaseSdkLoadPromise) return firebaseSdkLoadPromise;
+
+    firebaseSdkLoadPromise = (async () => {
+      for (let i = 0; i < FIREBASE_SDK_SCRIPTS.length; i++) {
+        const ok = await loadScriptTag(FIREBASE_SDK_SCRIPTS[i], 7000);
+        if (!ok) break;
+      }
+      return hasFirebaseSdk();
+    })().finally(() => {
+      firebaseSdkLoadPromise = null;
+    });
+
+    return firebaseSdkLoadPromise;
+  }
 
   const syncMeta = {
     localUpdatedAt: 0,
@@ -978,9 +1036,17 @@
         return;
       }
 
-      if (!cloudState.initialized && typeof window.firebase !== "undefined") {
-        initFirebaseSync();
-        if (isCloudAuthenticated()) return;
+      if (!cloudState.initialized) {
+        if (hasFirebaseSdk()) {
+          initFirebaseSync();
+          if (isCloudAuthenticated()) return;
+        } else {
+          ensureFirebaseSdkLoaded().then((loaded) => {
+            if (loaded && !cloudState.initialized) {
+              initFirebaseSync();
+            }
+          });
+        }
       }
 
       applyLocalOnlineStatus();
@@ -1649,11 +1715,7 @@
     bindNetworkListeners();
     if (cloudState.initialized) return true;
 
-    const hasSdk = typeof window !== "undefined"
-      && typeof window.firebase !== "undefined"
-      && typeof window.firebase.initializeApp === "function"
-      && typeof window.firebase.auth === "function"
-      && typeof window.firebase.firestore === "function";
+    const hasSdk = hasFirebaseSdk();
 
     cloudState.sdkAvailable = hasSdk;
 
@@ -1726,21 +1788,24 @@
   }
 
   async function signInWithGoogle() {
-    if (!cloudState.initialized || !firebaseAuth) {
-      if (!initFirebaseSync() || !firebaseAuth) {
-        U.showToast("Sincronização na nuvem indisponível offline. Seus dados continuam salvos localmente.", "error");
-        return null;
-      }
-    }
-
     if (window.location && window.location.protocol === "file:") {
       U.showToast("O login com Google exige abrir o portal via GitHub Pages (HTTPS) ou servidor local (HTTP).", "error");
       return null;
     }
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (isNavigatorOffline()) {
       U.showToast("Sem conexão com a internet para fazer login com Google.", "error");
       return null;
+    }
+
+    if (!cloudState.initialized || !firebaseAuth) {
+      if (!hasFirebaseSdk()) {
+        await ensureFirebaseSdkLoaded();
+      }
+      if (!initFirebaseSync() || !firebaseAuth) {
+        U.showToast("Não foi possível conectar ao serviço do Google agora. Seus dados continuam salvos localmente.", "error");
+        return null;
+      }
     }
 
     if (cloudState.authBusy) return null;

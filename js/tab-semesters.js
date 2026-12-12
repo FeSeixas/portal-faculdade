@@ -70,7 +70,9 @@
   function render(renderCtx) {
     const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
     const planner = ensurePlannerState();
-    const plannerAnalysis = Calc.analyzeEnrollmentPlanner(planner, ST.state.transport);
+    const plannerAnalysis = (renderCtx && renderCtx.plannerAnalysis)
+      ? renderCtx.plannerAnalysis
+      : Calc.analyzeEnrollmentPlanner(planner, ST.state.transport);
     const modeSwitcherHtml = renderSemestersModeSwitcher(sem, planner, plannerAnalysis);
 
     if (ST.uiState.semestersSubTab === "planner") {
@@ -645,17 +647,20 @@
     const showAll = Boolean(ST.uiState.plannerShowAllCatalog);
     const rawSearch = String(ST.uiState.plannerSearch || "").trim();
 
+    const normQ = rawSearch ? normalizeKey(rawSearch) : "";
+    const compactQ = normQ ? normQ.replace(/\s+/g, "") : "";
+    const tokens = normQ ? normQ.split(" ").filter(Boolean) : [];
+
     let filtered = allItems.filter(entry => {
       if (!showAll && entry.status !== "available") return false;
-      if (!rawSearch) return true;
-      const normQ = normalizeKey(rawSearch);
-      const compactQ = normQ.replace(/\s+/g, "");
-      const normCode = normalizeCodeKey(entry.code);
-      const normName = normalizeKey(entry.name);
-      if (normCode.indexOf(compactQ) >= 0 || normName.indexOf(normQ) >= 0) return true;
-      const tokens = normQ.split(" ").filter(Boolean);
+      if (!normQ) return true;
+      if (entry._normCode === undefined) {
+        entry._normCode = normalizeCodeKey(entry.code);
+        entry._normName = normalizeKey(entry.name);
+      }
+      if (entry._normCode.indexOf(compactQ) >= 0 || entry._normName.indexOf(normQ) >= 0) return true;
       if (tokens.length <= 1) return false;
-      const combined = normCode + " " + normName;
+      const combined = entry._normCode + " " + entry._normName;
       for (let i = 0; i < tokens.length; i++) {
         if (combined.indexOf(tokens[i]) === -1) return false;
       }
@@ -1408,8 +1413,7 @@
         const nextMode = btn.getAttribute("data-semesters-subtab") === "planner" ? "planner" : "current";
         if (ST.uiState.semestersSubTab !== nextMode) {
           ST.uiState.semestersSubTab = nextMode;
-          window.PortalApp.renderTopbar();
-          window.PortalApp.renderActiveTab();
+          window.PortalApp.renderAll();
         }
       });
     });
@@ -1431,16 +1435,27 @@
       if (btnGoTransport) btnGoTransport.addEventListener("click", () => window.PortalApp.setActiveTab("transport"));
 
       const searchInput = document.getElementById("plannerSearchInput");
+      let plannerSearchTimer = null;
       if (searchInput) {
         searchInput.addEventListener("input", () => {
           ST.uiState.plannerSearch = searchInput.value;
-          updatePlannerCatalogAreaOnly();
+          const clearBtn = document.getElementById("btnClearPlannerSearch");
+          if (clearBtn) clearBtn.classList.toggle("hidden", !ST.uiState.plannerSearch);
+          if (plannerSearchTimer) clearTimeout(plannerSearchTimer);
+          plannerSearchTimer = setTimeout(() => {
+            plannerSearchTimer = null;
+            updatePlannerCatalogAreaOnly();
+          }, 80);
         });
       }
 
       const btnClearSearch = document.getElementById("btnClearPlannerSearch");
       if (btnClearSearch) {
         btnClearSearch.addEventListener("click", () => {
+          if (plannerSearchTimer) {
+            clearTimeout(plannerSearchTimer);
+            plannerSearchTimer = null;
+          }
           ST.uiState.plannerSearch = "";
           if (searchInput) {
             searchInput.value = "";
