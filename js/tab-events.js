@@ -290,7 +290,7 @@
     err.classList.add("hidden");
 
     U.openModal("eventModalBackdrop");
-    setTimeout(() => document.getElementById("eventTitleInput").focus(), 40);
+    U.focusIfDesktop("eventTitleInput");
   }
 
   function confirmDeleteEvent(ev) {

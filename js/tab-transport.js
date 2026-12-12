@@ -869,7 +869,7 @@
     err.classList.add("hidden");
 
     U.openModal("transportCardModalBackdrop");
-    setTimeout(() => document.getElementById("transportCardNameInput").focus(), 40);
+    U.focusIfDesktop("transportCardNameInput");
   }
 
   function confirmDeleteCard(cardId) {
@@ -928,7 +928,7 @@
     err.classList.add("hidden");
 
     U.openModal("transportLegModalBackdrop");
-    setTimeout(() => document.getElementById("transportLegNameInput").focus(), 40);
+    U.focusIfDesktop("transportLegNameInput");
   }
 
   function confirmDeleteLeg(legId) {
@@ -999,7 +999,7 @@
     err.classList.add("hidden");
 
     U.openModal("transportRechargeModalBackdrop");
-    setTimeout(() => amountInput.focus(), 40);
+    U.focusIfDesktop(amountInput);
   }
 
   function openHolidayModal(holidayObj) {
@@ -1024,7 +1024,7 @@
     err.classList.add("hidden");
 
     U.openModal("holidayModalBackdrop");
-    setTimeout(() => document.getElementById("holidayNameInput").focus(), 40);
+    U.focusIfDesktop("holidayNameInput");
   }
 
   function confirmDeleteHoliday(holidayId) {

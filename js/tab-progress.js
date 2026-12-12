@@ -887,10 +887,7 @@
     }
 
     U.openModal("certificateModalBackdrop");
-    setTimeout(() => {
-      const titleEl = document.getElementById("certTitleInput");
-      if (titleEl) titleEl.focus();
-    }, 40);
+    U.focusIfDesktop("certTitleInput");
   }
 
   function confirmDeleteCertificate(cert) {

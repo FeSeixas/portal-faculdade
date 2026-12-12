@@ -34,6 +34,7 @@
       backdrop.setAttribute("aria-hidden", "true");
     }
     if (btnMore) btnMore.setAttribute("aria-expanded", "false");
+    U.syncBodyModalLock();
   }
 
   function openMobileNavSheet() {
@@ -45,6 +46,7 @@
       backdrop.setAttribute("aria-hidden", "false");
     }
     if (btnMore) btnMore.setAttribute("aria-expanded", "true");
+    U.syncBodyModalLock();
   }
 
   function applySidebarCollapsed(collapsed, persist) {
@@ -1148,8 +1150,9 @@
     const btnAuthGoogle = document.getElementById("btnAuthGoogle");
     if (btnAuthGoogle) {
       btnAuthGoogle.addEventListener("click", () => {
-        closeUtilitiesMenu();
+        // Dispara signInWithPopup sincronamente antes de fechar o popover (evita bloqueio de popup no Safari iOS)
         Storage.signInWithGoogle();
+        closeUtilitiesMenu();
       });
     }
     const btnAuthSignOut = document.getElementById("btnAuthSignOut");
@@ -1208,24 +1211,56 @@
     // Modal close behaviors
     U.bindCloseModalButtons(document);
     document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      let pointerDownTarget = null;
+      backdrop.addEventListener("mousedown", (e) => {
+        pointerDownTarget = e.target;
+      });
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) U.closeModal(backdrop.id, "dismiss");
+        const startedInside = pointerDownTarget && pointerDownTarget !== backdrop;
+        pointerDownTarget = null;
+        if (e.target === backdrop && !startedInside) {
+          U.closeModal(backdrop.id, "dismiss");
+        }
       });
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (e.defaultPrevented) return;
-        const utilPop = document.getElementById("utilitiesMenuPopover");
-        if (utilPop && !utilPop.classList.contains("hidden")) {
-          closeUtilitiesMenu();
+        // Fecha sempre a camada visual mais acima primeiro:
+        // 1. Dropdown de autocomplete dentro de modal aberto
+        const catalogDropdown = document.getElementById("subjectCatalogDropdown");
+        if (catalogDropdown && !catalogDropdown.classList.contains("hidden")) {
+          if (App.TabSemesters && typeof App.TabSemesters.closeCatalogDropdown === "function") {
+            App.TabSemesters.closeCatalogDropdown();
+          } else {
+            catalogDropdown.classList.add("hidden");
+          }
+          e.preventDefault();
           return;
         }
+        // 2. Modal mais acima na pilha (z-index: 100)
+        if (U.closeTopModal()) {
+          e.preventDefault();
+          return;
+        }
+        // 3. Menu rápido mobile (z-index: 95)
         const sheet = document.getElementById("mobileNavSheetBackdrop");
         if (sheet && sheet.classList.contains("open")) {
           closeMobileNavSheet();
+          e.preventDefault();
           return;
         }
-        U.closeTopModal();
+        // 4. Popover "Mais" do cabeçalho (z-index: 80)
+        const utilPop = document.getElementById("utilitiesMenuPopover");
+        if (utilPop && !utilPop.classList.contains("hidden")) {
+          const focusWasInside = utilPop.contains(document.activeElement);
+          closeUtilitiesMenu();
+          if (focusWasInside && U.canAutoFocusModalField()) {
+            const trigger = document.getElementById("btnUtilitiesMenu");
+            if (trigger) trigger.focus();
+          }
+          e.preventDefault();
+        }
       }
     });
 

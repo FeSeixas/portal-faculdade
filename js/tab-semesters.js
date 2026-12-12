@@ -1226,12 +1226,11 @@
     }
 
     U.openModal("plannerItemModalBackdrop");
-    setTimeout(() => {
-      const targetEl = isEdit
-        ? schContainer.querySelector(".sch-day") || document.getElementById("plannerItemNameInput")
-        : document.getElementById("plannerItemNameInput");
-      if (targetEl) targetEl.focus();
-    }, 40);
+    U.focusIfDesktop(
+      isEdit
+        ? (schContainer.querySelector(".sch-day") || "plannerItemNameInput")
+        : "plannerItemNameInput"
+    );
   }
 
   function removePlannerItem(itemId) {
@@ -1394,7 +1393,7 @@
 
     refreshPlannerCommitDuplicateState();
     U.openModal("plannerCommitModalBackdrop");
-    setTimeout(() => { nameInput.focus(); }, 40);
+    U.focusIfDesktop(nameInput);
   }
 
   function bindPlannerCatalogButtons(scope) {
@@ -1620,11 +1619,7 @@
     err.textContent = "";
     err.classList.add("hidden");
     U.openModal("semesterModalBackdrop");
-    setTimeout(() => {
-      const targetId = focusField === "startDate" ? "semesterStartDateInput" : "semesterNameInput";
-      const el = document.getElementById(targetId);
-      if (el) el.focus();
-    }, 40);
+    U.focusIfDesktop(focusField === "startDate" ? "semesterStartDateInput" : "semesterNameInput");
   }
 
   function confirmDeleteSemester(semester) {
@@ -2047,10 +2042,7 @@
     err.classList.add("hidden");
 
     U.openModal("subjectModalBackdrop");
-    setTimeout(() => {
-      const targetEl = prefill ? document.getElementById("subjectProfInput") : document.getElementById("subjectNameInput");
-      if (targetEl) targetEl.focus();
-    }, 40);
+    U.focusIfDesktop(prefill ? "subjectProfInput" : "subjectNameInput");
   }
 
   function confirmDeleteSubject(subject) {
@@ -2630,6 +2622,7 @@
     bindEvents,
     openSemesterModal,
     openSubjectModal,
+    closeCatalogDropdown,
     confirmDeleteSubject,
     initStaticModalListeners
   };

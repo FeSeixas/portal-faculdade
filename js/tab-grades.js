@@ -1069,6 +1069,7 @@
     document.getElementById("editEntryModalBody").innerHTML = "";
     renderEditEntryModalBody(subject, entry);
     U.openModal("editEntryModalBackdrop");
+    U.focusIfDesktop("editEntryTitle");
   }
 
   function renderEditEntryModalBody(subject, originalEntry) {

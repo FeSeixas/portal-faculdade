@@ -270,6 +270,7 @@
     err.classList.add("hidden");
 
     U.openModal("absenceModalBackdrop");
+    U.focusIfDesktop("absenceNoteInput");
   }
 
   function initStaticModalListeners() {

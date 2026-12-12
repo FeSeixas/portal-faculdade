@@ -364,7 +364,32 @@
 
   const openModalStack = [];
   const modalCloseHooks = {};
+  const modalReturnFocus = {};
   let confirmDismissCallback = null;
+
+  function canAutoFocusModalField() {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  }
+
+  function focusIfDesktop(targetOrId, delayMs) {
+    if (!canAutoFocusModalField()) return;
+    const delay = typeof delayMs === "number" ? delayMs : 40;
+    setTimeout(() => {
+      const el = typeof targetOrId === "string" ? document.getElementById(targetOrId) : targetOrId;
+      if (el && typeof el.focus === "function" && !el.disabled && el.isConnected) {
+        el.focus();
+      }
+    }, delay);
+  }
+
+  function syncBodyModalLock() {
+    if (typeof document === "undefined" || !document.body) return;
+    const hasOpenModal = Boolean(document.querySelector(".modal-backdrop.open"));
+    const mobileSheet = document.getElementById("mobileNavSheetBackdrop");
+    const hasOpenSheet = Boolean(mobileSheet && mobileSheet.classList.contains("open"));
+    document.body.classList.toggle("modal-open", hasOpenModal || hasOpenSheet);
+  }
 
   function setModalCloseHook(id, fn) {
     if (!id) return;
@@ -378,19 +403,29 @@
   function openModal(id) {
     const el = document.getElementById(id);
     if (!el) return;
+    if (!el.classList.contains("open") && document.activeElement && document.activeElement !== document.body) {
+      modalReturnFocus[id] = document.activeElement;
+    }
     const idx = openModalStack.indexOf(id);
     if (idx >= 0) openModalStack.splice(idx, 1);
     openModalStack.push(id);
     el.classList.add("open");
+    syncBodyModalLock();
   }
 
   function closeModal(id, reason) {
     const el = document.getElementById(id);
     const idx = openModalStack.indexOf(id);
     if (idx >= 0) openModalStack.splice(idx, 1);
-    if (!el) return;
+    const returnEl = modalReturnFocus[id];
+    delete modalReturnFocus[id];
+    if (!el) {
+      syncBodyModalLock();
+      return;
+    }
     const wasOpen = el.classList.contains("open");
     el.classList.remove("open");
+    syncBodyModalLock();
     if (!wasOpen) return;
 
     if (id === "confirmModalBackdrop" && reason !== "action" && typeof confirmDismissCallback === "function") {
@@ -410,6 +445,14 @@
         modalCloseHooks[id](reason || "dismiss");
       } catch (err) {
         console.error("Erro em hook de fechamento do modal:", err);
+      }
+    }
+
+    if (canAutoFocusModalField() && !document.querySelector(".modal-backdrop.open") && returnEl && returnEl.isConnected && typeof returnEl.focus === "function") {
+      try {
+        returnEl.focus();
+      } catch (err) {
+        // Ignore focus restore errors
       }
     }
   }
@@ -516,6 +559,9 @@
     hexToRgba,
     pickNextColor,
     showToast,
+    canAutoFocusModalField,
+    focusIfDesktop,
+    syncBodyModalLock,
     setModalCloseHook,
     openModal,
     closeModal,

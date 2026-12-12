@@ -1803,63 +1803,93 @@
     }
   }
 
-  async function signInWithGoogle() {
+  function isStandalonePwa() {
+    if (typeof window === "undefined") return false;
+    const navStandalone = Boolean(window.navigator && window.navigator.standalone === true);
+    const mqStandalone = typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
+    return navStandalone || mqStandalone;
+  }
+
+  function handleGoogleSignInError(err) {
+    explicitSignInPending = false;
+    cloudState.authBusy = false;
+    notifySyncListeners();
+
+    const code = err && err.code ? String(err.code) : "";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return null;
+    }
+    console.error("Erro no login com Google:", err);
+    if (code === "auth/popup-blocked") {
+      if (isStandalonePwa()) {
+        U.showToast("O navegador bloqueou o popup do Google no modo aplicativo (PWA). Libere popups nos Ajustes do Safari ou abra o portal diretamente no navegador para entrar.", "error");
+      } else {
+        U.showToast("O navegador bloqueou o popup do Google. Libere popups para este site e tente novamente.", "error");
+      }
+    } else if (code === "auth/unauthorized-domain") {
+      U.showToast("Domínio ainda não autorizado no Firebase Authentication. Adicione este domínio no Console do Firebase.", "error");
+    } else if (code === "auth/network-request-failed") {
+      U.showToast("Erro de rede ao tentar entrar com Google. Verifique sua conexão.", "error");
+    } else if (code === "auth/operation-not-supported-in-this-environment" || code === "auth/web-storage-unsupported") {
+      if (isStandalonePwa()) {
+        U.showToast("O modo aplicativo (PWA) bloqueou o popup de login do Google. Abra o portal diretamente no Safari/navegador para entrar.", "error");
+      } else {
+        U.showToast("Login com Google não suportado neste ambiente. Use HTTPS ou servidor local HTTP.", "error");
+      }
+    } else {
+      U.showToast("Não foi possível concluir o login com Google.", "error");
+    }
+    return null;
+  }
+
+  function signInWithGoogle() {
     if (window.location && window.location.protocol === "file:") {
       U.showToast("O login com Google exige abrir o portal via GitHub Pages (HTTPS) ou servidor local (HTTP).", "error");
-      return null;
+      return Promise.resolve(null);
     }
 
     if (isNavigatorOffline()) {
       U.showToast("Sem conexão com a internet para fazer login com Google.", "error");
-      return null;
+      return Promise.resolve(null);
     }
 
+    if (cloudState.authBusy) return Promise.resolve(null);
+
+    // Garante chamada síncrona de signInWithPopup a partir do clique do usuário (sem await antes)
     if (!cloudState.initialized || !firebaseAuth) {
       if (!hasFirebaseSdk()) {
-        await ensureFirebaseSdkLoaded();
+        ensureFirebaseSdkLoaded().then((loaded) => {
+          if (loaded && !cloudState.initialized) {
+            initFirebaseSync();
+          }
+        });
+        U.showToast("Conectando ao serviço do Google... Toque novamente em Entrar com Google em instantes.", "info");
+        return Promise.resolve(null);
       }
       if (!initFirebaseSync() || !firebaseAuth) {
         U.showToast("Não foi possível conectar ao serviço do Google agora. Seus dados continuam salvos localmente.", "error");
-        return null;
+        return Promise.resolve(null);
       }
     }
-
-    if (cloudState.authBusy) return null;
 
     cloudState.authBusy = true;
     explicitSignInPending = true;
     notifySyncListeners();
 
+    let popupPromise;
     try {
       const provider = new window.firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      const result = await firebaseAuth.signInWithPopup(provider);
+      popupPromise = firebaseAuth.signInWithPopup(provider);
+    } catch (syncErr) {
+      return Promise.resolve(handleGoogleSignInError(syncErr));
+    }
+
+    return popupPromise.then((result) => {
       cloudState.authBusy = false;
       notifySyncListeners();
       return result && result.user ? result.user : null;
-    } catch (err) {
-      explicitSignInPending = false;
-      cloudState.authBusy = false;
-      notifySyncListeners();
-
-      const code = err && err.code ? String(err.code) : "";
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        return null;
-      }
-      console.error("Erro no login com Google:", err);
-      if (code === "auth/popup-blocked") {
-        U.showToast("O navegador bloqueou o popup do Google. Libere popups para este site e tente novamente.", "error");
-      } else if (code === "auth/unauthorized-domain") {
-        U.showToast("Domínio ainda não autorizado no Firebase Authentication. Adicione este domínio no Console do Firebase.", "error");
-      } else if (code === "auth/network-request-failed") {
-        U.showToast("Erro de rede ao tentar entrar com Google. Verifique sua conexão.", "error");
-      } else if (code === "auth/operation-not-supported-in-this-environment") {
-        U.showToast("Login com Google não suportado neste ambiente. Use HTTPS ou servidor local HTTP.", "error");
-      } else {
-        U.showToast("Não foi possível concluir o login com Google.", "error");
-      }
-      return null;
-    }
+    }, handleGoogleSignInError);
   }
 
   async function signOutGoogle() {

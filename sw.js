@@ -4,7 +4,7 @@
 "use strict";
 
 const CACHE_PREFIX = "portal-faculdade-";
-const APP_CACHE = "portal-faculdade-v4";
+const APP_CACHE = "portal-faculdade-v5";
 const CDN_CACHE = "portal-faculdade-cdn-v1";
 const ACTIVE_CACHES = new Set([APP_CACHE, CDN_CACHE]);
 const NETWORK_TIMEOUT_MS = 6000;
