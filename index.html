@@ -631,6 +631,136 @@
     </div>
   </div>
 
+  <!-- Modal: Planejador de Matrícula — Adicionar / Editar Disciplina e Horários -->
+  <div class="modal-backdrop" id="plannerItemModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="plannerItemModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="plannerItemModalTitle">Disciplina no Planejador</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="plannerItemModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="plannerItemForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="plannerItemIdInput" />
+          <div class="modal-section-title">Dados da Disciplina no Rascunho</div>
+          <div class="form-grid">
+            <div class="field col-8">
+              <label for="plannerItemNameInput">Nome da disciplina *</label>
+              <input type="text" id="plannerItemNameInput" class="input" placeholder="Ex: Nutrição Animal, Pastagens, Tópicos Especiais..." maxlength="100" required />
+            </div>
+            <div class="field col-4">
+              <label for="plannerItemCodeInput">Código (opcional)</label>
+              <input type="text" id="plannerItemCodeInput" class="input" placeholder="Ex: IZ326" maxlength="24" />
+            </div>
+            <div class="field col-6">
+              <label for="plannerItemWorkloadInput">Carga horária (horas) *</label>
+              <div class="workload-shortcuts" id="plannerWorkloadShortcuts">
+                <button type="button" class="shortcut-chip" data-planner-workload="30">30h</button>
+                <button type="button" class="shortcut-chip" data-planner-workload="45">45h</button>
+                <button type="button" class="shortcut-chip" data-planner-workload="60">60h</button>
+                <button type="button" class="shortcut-chip" data-planner-workload="90">90h</button>
+              </div>
+              <input type="number" id="plannerItemWorkloadInput" class="input tabular" min="1" max="500" step="1" value="60" required />
+            </div>
+            <div class="field col-6">
+              <label for="plannerItemTypeSelect">Tipo</label>
+              <select id="plannerItemTypeSelect" class="select">
+                <option value="Obrigatória">Obrigatória</option>
+                <option value="Optativa">Optativa</option>
+                <option value="Extensão">Extensão</option>
+                <option value="Avulsa">Avulsa</option>
+              </select>
+            </div>
+            <div class="field col-6">
+              <label for="plannerItemProfInput">Professor(a) (opcional)</label>
+              <input type="text" id="plannerItemProfInput" class="input" placeholder="Ex: Prof. Carlos" maxlength="60" />
+            </div>
+            <div class="field col-6">
+              <label for="plannerItemRoomInput">Sala / Bloco (opcional)</label>
+              <input type="text" id="plannerItemRoomInput" class="input" placeholder="Ex: IZ - Sala 12" maxlength="40" />
+            </div>
+            <div class="field col-12">
+              <label>Cor na pré-visualização semanal</label>
+              <div class="color-picker-row" id="plannerItemColorPicker" role="radiogroup" aria-label="Cor da disciplina no planejador"></div>
+              <input type="hidden" id="plannerItemColorInput" value="#6366f1" />
+            </div>
+          </div>
+
+          <div class="modal-section-head">
+            <div class="modal-section-title" style="margin:0;">Blocos de Horário Semanal</div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddPlannerScheduleRow">+ Adicionar horário</button>
+          </div>
+          <div id="plannerScheduleRowsContainer" class="schedule-editor-list"></div>
+          <span class="field-hint">Defina Segunda a Sábado com início e término para detectar choques e estimar transporte automaticamente.</span>
+          <div id="plannerItemFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="plannerItemModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="plannerItemSubmitBtn">Salvar no Rascunho</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Converter Rascunho do Planejador em Semestre Real -->
+  <div class="modal-backdrop" id="plannerCommitModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="plannerCommitModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="plannerCommitModalTitle">Criar Semestre com esta Grade</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="plannerCommitModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="plannerCommitForm" novalidate>
+        <div class="modal-body">
+          <div id="plannerCommitSummaryBox" class="info-box"></div>
+          <div id="plannerCommitConflictBox" class="warning-box hidden"></div>
+
+          <div class="field">
+            <label for="plannerCommitNameInput">Nome do semestre alvo *</label>
+            <input type="text" id="plannerCommitNameInput" class="input" placeholder="Ex: 2027.1" maxlength="40" required />
+          </div>
+          <div class="form-grid">
+            <div class="field col-6">
+              <label for="plannerCommitStartInput">Data de início (opcional)</label>
+              <input type="date" id="plannerCommitStartInput" class="input tabular" />
+            </div>
+            <div class="field col-6">
+              <label for="plannerCommitEndInput">Data de fim (opcional)</label>
+              <input type="date" id="plannerCommitEndInput" class="input tabular" />
+            </div>
+          </div>
+
+          <div id="plannerCommitDuplicateBox" class="warning-box hidden"></div>
+
+          <label class="switch-row" for="plannerCommitActivateInput">
+            <span class="switch-text">
+              <strong>Ativar este semestre após criar</strong>
+              <span>Alterna automaticamente para o novo semestre (seus semestres anteriores permanecem intactos).</span>
+            </span>
+            <input type="checkbox" id="plannerCommitActivateInput" class="switch-input" checked />
+          </label>
+
+          <label class="switch-row" for="plannerCommitClearInput">
+            <span class="switch-text">
+              <strong>Limpar rascunho do Planejador após criar</strong>
+              <span>Desmarque se quiser manter o rascunho salvo para referência.</span>
+            </span>
+            <input type="checkbox" id="plannerCommitClearInput" class="switch-input" />
+          </label>
+
+          <div id="plannerCommitFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer" id="plannerCommitFooter">
+          <button type="button" class="btn btn-secondary" data-close-modal="plannerCommitModalBackdrop">Cancelar</button>
+          <button type="button" class="btn btn-secondary hidden" id="btnPlannerMergeExisting">Adicionar inéditas ao existente</button>
+          <button type="submit" class="btn btn-primary" id="btnPlannerCommitSubmit">Criar Semestre</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Confirmação / Importação / Detalhes -->
   <div class="modal-backdrop" id="confirmModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="modal">

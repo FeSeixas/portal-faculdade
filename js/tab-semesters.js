@@ -8,10 +8,87 @@
   const Calc = window.PortalApp.Calc;
   const Catalog = window.PortalApp.SubjectCatalog;
 
+  let lastPlannerCourseProgress = null;
+
+  function ensurePlannerState() {
+    if (!ST.state.enrollmentPlanner || typeof ST.state.enrollmentPlanner !== "object") {
+      ST.state.enrollmentPlanner = Storage.createDefaultEnrollmentPlannerState(ST.state.semesters);
+    }
+    if (!Array.isArray(ST.state.enrollmentPlanner.items)) {
+      ST.state.enrollmentPlanner.items = [];
+    }
+    if (!ST.state.enrollmentPlanner.targetSemesterName) {
+      ST.state.enrollmentPlanner.targetSemesterName = Storage.suggestNextSemesterName(ST.state.semesters);
+    }
+    return ST.state.enrollmentPlanner;
+  }
+
+  function normalizeKey(str) {
+    if (Catalog && typeof Catalog.normalizeText === "function") {
+      return Catalog.normalizeText(str);
+    }
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function normalizeCodeKey(str) {
+    return normalizeKey(str).replace(/\s+/g, "");
+  }
+
+  function formatHoursCompact(num) {
+    const val = Number(num) || 0;
+    if (Math.abs(val - Math.round(val)) < 1e-6) return Math.round(val) + "h";
+    return val.toFixed(1).replace(".", ",") + "h";
+  }
+
+  function renderSemestersModeSwitcher(sem, planner, analysis) {
+    const subTab = ST.uiState.semestersSubTab === "planner" ? "planner" : "current";
+    const currentCount = sem ? sem.subjects.length : 0;
+    const draftCount = planner.items.length;
+    const hasConflicts = analysis && analysis.conflictCount > 0;
+
+    return (
+      '<div class="transport-subtabs semesters-subtabs" role="tablist" aria-label="Modos de Semestres e Grade">' +
+        '<button type="button" class="transport-subtab' + (subTab === "current" ? ' active' : '') + '" role="tab" aria-selected="' + (subTab === "current" ? 'true' : 'false') + '" data-semesters-subtab="current">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>' +
+          '<span>Semestre Atual</span>' +
+          '<span class="nav-badge tabular">' + currentCount + '</span>' +
+        '</button>' +
+        '<button type="button" class="transport-subtab' + (subTab === "planner" ? ' active' : '') + '" role="tab" aria-selected="' + (subTab === "planner" ? 'true' : 'false') + '" data-semesters-subtab="planner">' +
+          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' +
+          '<span>Planejador de Matrícula</span>' +
+          '<span class="nav-badge tabular' + (hasConflicts ? ' alert' : '') + '">' + draftCount + '</span>' +
+        '</button>' +
+      '</div>'
+    );
+  }
+
   function render(renderCtx) {
     const sem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
+    const planner = ensurePlannerState();
+    const plannerAnalysis = Calc.analyzeEnrollmentPlanner(planner, ST.state.transport);
+    const modeSwitcherHtml = renderSemestersModeSwitcher(sem, planner, plannerAnalysis);
+
+    if (ST.uiState.semestersSubTab === "planner") {
+      return (
+        '<div class="stack-lg">' +
+          modeSwitcherHtml +
+          renderEnrollmentPlannerView(renderCtx, planner, plannerAnalysis) +
+        '</div>'
+      );
+    }
+
     if (!sem) {
-      return renderNoSemesterState();
+      return (
+        '<div class="stack-lg">' +
+          modeSwitcherHtml +
+          renderNoSemesterState() +
+        '</div>'
+      );
     }
 
     const summary = (renderCtx && renderCtx.summary) ? renderCtx.summary : Calc.calculateSemesterSummary(sem);
@@ -74,6 +151,7 @@
 
     return (
       '<div class="stack-lg">' +
+        modeSwitcherHtml +
         '<div class="semester-bar">' +
           '<div class="semester-pills" role="group" aria-label="Semestres cadastrados">' +
             semesterPillsHtml +
@@ -531,7 +609,879 @@
     );
   }
 
+  // ============================
+  // Enrollment Planner (Planejador de Matrícula)
+  // ============================
+  function getPlannerCourseProgress(renderCtx) {
+    if (renderCtx && renderCtx.courseProgress) {
+      return renderCtx.courseProgress;
+    }
+    const activeSem = (renderCtx && renderCtx.activeSem !== undefined)
+      ? renderCtx.activeSem
+      : Storage.getActiveSemester();
+    const summary = renderCtx && renderCtx.summary ? renderCtx.summary : null;
+    const catalogItems = Catalog && Array.isArray(Catalog.items) ? Catalog.items : [];
+    return Calc.calculateCourseProgress(
+      ST.state.semesters,
+      activeSem ? activeSem.id : ST.state.activeSemesterId,
+      catalogItems,
+      ST.state.courseProgress,
+      summary,
+      ST.state.certificates
+    );
+  }
+
+  function isEntryInPlannerDraft(entry, plannerItems) {
+    const codeKey = normalizeCodeKey(entry.code);
+    const nameKey = normalizeKey(entry.name);
+    return (plannerItems || []).some(it => {
+      if (codeKey && normalizeCodeKey(it.code) === codeKey) return true;
+      return nameKey && normalizeKey(it.name) === nameKey;
+    });
+  }
+
+  function renderPlannerCatalogListHtml(courseProgress, planner) {
+    const allItems = (courseProgress && Array.isArray(courseProgress.items)) ? courseProgress.items : [];
+    const showAll = Boolean(ST.uiState.plannerShowAllCatalog);
+    const rawSearch = String(ST.uiState.plannerSearch || "").trim();
+
+    let filtered = allItems.filter(entry => {
+      if (!showAll && entry.status !== "available") return false;
+      if (!rawSearch) return true;
+      const normQ = normalizeKey(rawSearch);
+      const compactQ = normQ.replace(/\s+/g, "");
+      const normCode = normalizeCodeKey(entry.code);
+      const normName = normalizeKey(entry.name);
+      if (normCode.indexOf(compactQ) >= 0 || normName.indexOf(normQ) >= 0) return true;
+      const tokens = normQ.split(" ").filter(Boolean);
+      if (tokens.length <= 1) return false;
+      const combined = normCode + " " + normName;
+      for (let i = 0; i < tokens.length; i++) {
+        if (combined.indexOf(tokens[i]) === -1) return false;
+      }
+      return true;
+    });
+
+    // Sort: Available (retakes first, then period 1..10, then optativas/extensão), then Blocked, In Progress, Approved
+    const statusOrder = { available: 0, blocked: 1, in_progress: 2, approved: 3 };
+    filtered = filtered.slice().sort((a, b) => {
+      const sDiff = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+      if (sDiff !== 0) return sDiff;
+      const aRetake = a.status === "available" && Boolean(a.failedRecord) ? 0 : 1;
+      const bRetake = b.status === "available" && Boolean(b.failedRecord) ? 0 : 1;
+      if (aRetake !== bRetake) return aRetake - bRetake;
+      const pA = a.period != null ? a.period : (a.typeKey === "elective" ? 90 : 95);
+      const pB = b.period != null ? b.period : (b.typeKey === "elective" ? 90 : 95);
+      if (pA !== pB) return pA - pB;
+      return String(a.name || "").localeCompare(String(b.name || ""), "pt-BR");
+    });
+
+    if (!filtered.length) {
+      return (
+        '<div class="planner-catalog-empty">' +
+          '<strong>Nenhuma disciplina encontrada</strong>' +
+          '<span>' +
+            (rawSearch
+              ? 'Tente outro termo ou ative "Todo o catálogo".'
+              : (showAll ? 'Catálogo vazio.' : 'Nenhuma disciplina disponível no momento. Alterne para "Todo o catálogo" ou adicione uma disciplina avulsa.')) +
+          '</span>' +
+        '</div>'
+      );
+    }
+
+    const displayLimit = rawSearch ? 80 : 60;
+    const sliced = filtered.slice(0, displayLimit);
+    const hasMore = filtered.length > displayLimit;
+
+    return (
+      '<div class="planner-catalog-list">' +
+        sliced.map(entry => {
+          const inDraft = isEntryInPlannerDraft(entry, planner.items);
+          const isRetake = entry.status === "available" && Boolean(entry.failedRecord);
+          const isBlocked = entry.status === "blocked";
+          const periodLabel = entry.period != null
+            ? (entry.period + "º per.")
+            : (entry.category === "Extensão" ? "Extensão" : "Optativa");
+
+          const codeHtml = rawSearch && Catalog ? Catalog.highlightMatch(entry.code, rawSearch) : U.escapeHtml(entry.code);
+          const nameHtml = rawSearch && Catalog ? Catalog.highlightMatch(entry.name, rawSearch) : U.escapeHtml(entry.name);
+
+          let extraBadgeHtml = "";
+          if (isRetake) {
+            const failSem = entry.failedRecord && entry.failedRecord.semesterName ? " (" + entry.failedRecord.semesterName + ")" : "";
+            extraBadgeHtml = '<span class="planner-tag retake" title="Disciplina reprovada anteriormente — disponível para refazer">Refazer • Reprovada' + U.escapeHtml(failSem) + '</span>';
+          } else if (isBlocked) {
+            extraBadgeHtml = '<span class="planner-tag blocked">⚠ Pré-req. pendente</span>';
+          } else if (entry.status === "in_progress") {
+            extraBadgeHtml = '<span class="planner-tag in_progress">Cursando</span>';
+          } else if (entry.status === "approved") {
+            extraBadgeHtml = '<span class="planner-tag approved">Já aprovada</span>';
+          }
+
+          let prereqLineHtml = "";
+          if (isBlocked && entry.missingPrereqs && entry.missingPrereqs.length) {
+            const missingLabels = entry.missingPrereqs.map(p => p.shortLabel || p.label).join(", ");
+            prereqLineHtml = '<div class="planner-prereq-warn">Falta cumprir: ' + U.escapeHtml(missingLabels) + '</div>';
+          }
+
+          return (
+            '<div class="planner-catalog-item status-' + entry.status + (isRetake ? ' is-retake' : '') + '">' +
+              '<div class="planner-catalog-info">' +
+                '<div class="planner-catalog-top">' +
+                  '<span class="catalog-code-badge tabular">' + codeHtml + '</span>' +
+                  '<span class="catalog-wl-tag tabular">' + entry.workloadHours + 'h</span>' +
+                  '<span class="planner-period-tag">' + U.escapeHtml(periodLabel) + '</span>' +
+                  extraBadgeHtml +
+                '</div>' +
+                '<div class="planner-catalog-name">' + nameHtml + '</div>' +
+                prereqLineHtml +
+              '</div>' +
+              '<div class="planner-catalog-action">' +
+                (inDraft
+                  ? '<span class="planner-added-pill">✓ No rascunho</span>'
+                  : '<button type="button" class="btn ' + (isBlocked ? 'btn-secondary' : 'btn-primary') + ' btn-xs" data-planner-add-code="' + U.escapeHtml(entry.code) + '">+ Adicionar</button>') +
+              '</div>' +
+            '</div>'
+          );
+        }).join("") +
+        (hasMore
+          ? '<div class="planner-catalog-more">Mostrando ' + displayLimit + ' de ' + filtered.length + ' disciplinas. Use a busca acima para refinar.</div>'
+          : '') +
+      '</div>'
+    );
+  }
+
+  function renderPlannerWeeklyPreview(planner, analysis) {
+    const blocksByDay = analysis.scheduleInfo.blocksByDay;
+    const allBlocks = [];
+    U.DAYS.forEach(d => {
+      (blocksByDay[d.id] || []).forEach(b => allBlocks.push(b));
+    });
+
+    const headerRightHtml =
+      '<div class="planner-preview-meta tabular">' +
+        '<span>' + allBlocks.length + (allBlocks.length === 1 ? ' bloco' : ' blocos') + '</span>' +
+        '<span>•</span>' +
+        '<span>' + analysis.daysPerWeek + (analysis.daysPerWeek === 1 ? ' dia/sem' : ' dias/sem') + '</span>' +
+        (analysis.conflictCount > 0
+          ? '<span>•</span><span class="planner-meta-conflict">' + analysis.conflictCount + (analysis.conflictCount === 1 ? ' choque' : ' choques') + '</span>'
+          : '') +
+      '</div>';
+
+    if (!allBlocks.length) {
+      return (
+        '<section class="card planner-preview-card" aria-label="Pré-visualização da grade semanal do rascunho">' +
+          '<div class="planner-section-head">' +
+            '<div>' +
+              '<h3>Pré-visualização da Grade Semanal</h3>' +
+              '<p>Os blocos de horário definidos nas disciplinas do rascunho aparecem automaticamente aqui.</p>' +
+            '</div>' +
+            headerRightHtml +
+          '</div>' +
+          '<div class="planner-preview-empty">' +
+            'Nenhum horário semanal definido no rascunho ainda. Clique em <strong>Horários / Editar</strong> em qualquer disciplina do rascunho para montar sua semana e detectar choques.' +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    const minStart = Math.min.apply(null, allBlocks.map(b => b.startMin));
+    const maxEnd = Math.max.apply(null, allBlocks.map(b => b.endMin));
+    let startHour = Math.max(0, Math.floor(minStart / 60));
+    let endHour = Math.min(24, Math.ceil(maxEnd / 60));
+    if (endHour - startHour < 6) {
+      const missing = 6 - (endHour - startHour);
+      const addAfter = Math.min(missing, 24 - endHour);
+      endHour += addAfter;
+      const addBefore = missing - addAfter;
+      startHour = Math.max(0, startHour - addBefore);
+    }
+    const gridStartMin = startHour * 60;
+    const totalHours = Math.max(1, endHour - startHour);
+    const HOUR_HEIGHT = 48;
+    const totalHeight = totalHours * HOUR_HEIGHT;
+
+    const headerCells = '<div class="cal-head-cell">Hora</div>' + U.DAYS.map(d => {
+      const cnt = (blocksByDay[d.id] || []).length;
+      return (
+        '<div class="cal-head-cell">' +
+          '<span>' + d.short + '</span>' +
+          (cnt > 0 ? '<span class="planner-day-count tabular">' + cnt + '</span>' : '') +
+        '</div>'
+      );
+    }).join("");
+
+    let timeLabelsHtml = "";
+    for (let h = startHour; h < endHour; h++) {
+      const top = (h - startHour) * HOUR_HEIGHT;
+      timeLabelsHtml += '<div class="cal-time-label tabular" style="top:' + (top + 8) + 'px;">' + String(h).padStart(2, "0") + ':00</div>';
+    }
+
+    let hourLinesHtml = "";
+    for (let h = 0; h < totalHours; h++) {
+      hourLinesHtml += '<div class="cal-hour-line" style="top:' + (h * HOUR_HEIGHT) + 'px;"></div>';
+    }
+
+    const dayColsHtml = U.DAYS.map(d => {
+      const dayBlocks = blocksByDay[d.id] || [];
+      const blocksHtml = dayBlocks.map(b => {
+        const topPx = ((b.startMin - gridStartMin) / 60) * HOUR_HEIGHT + 2;
+        const heightPx = Math.max(32, ((b.endMin - b.startMin) / 60) * HOUR_HEIGHT - 4);
+        const widthPct = 100 / b.colTotal;
+        const leftPct = b.colIndex * widthPct;
+        const bg = U.hexToRgba(b.color, 0.24);
+        return (
+          '<button type="button" class="cal-block planner-cal-block' + (b.hasConflict ? ' conflict' : '') + (b.colTotal >= 2 ? ' is-narrow' : '') + '" ' +
+            'data-planner-edit-item="' + U.escapeHtml(b.subjectId) + '" ' +
+            'style="top:' + topPx.toFixed(1) + 'px;height:' + heightPx.toFixed(1) + 'px;' +
+            'left:calc(' + leftPct.toFixed(2) + '% + 2px);width:calc(' + widthPct.toFixed(2) + '% - 4px);' +
+            'background:' + bg + ';border-left-color:' + U.escapeHtml(b.color) + ';" ' +
+            'title="' + U.escapeHtml(b.subjectName + ' • ' + b.start + '–' + b.end + (b.room ? ' • ' + b.room : '') + ' (clique para editar)') + '">' +
+            '<span class="cal-block-name">' + U.escapeHtml(b.subjectName) + '</span>' +
+            '<span class="cal-block-time tabular">' + U.escapeHtml(b.start) + '–' + U.escapeHtml(b.end) + '</span>' +
+            (b.hasConflict ? '<span class="cal-conflict-tag" title="Choque de horário">⚠<span class="cal-conflict-label"> Choque</span></span>' : '') +
+          '</button>'
+        );
+      }).join("");
+
+      return (
+        '<div class="cal-day-col" style="height:' + totalHeight + 'px;">' +
+          hourLinesHtml +
+          blocksHtml +
+        '</div>'
+      );
+    }).join("");
+
+    // Mobile day preview
+    const activeDay = ST.uiState.plannerMobileDay || (analysis.classWeekdays[0] || 1);
+    const mobileTabsHtml = U.DAYS.map(d => {
+      const count = (blocksByDay[d.id] || []).length;
+      const dayHasConflict = (blocksByDay[d.id] || []).some(b => b.hasConflict);
+      return (
+        '<button type="button" class="mobile-day-tab' + (d.id === activeDay ? ' active' : '') + (dayHasConflict ? ' has-conflict' : '') + '" data-planner-mobile-day="' + d.id + '">' +
+          '<div>' + d.short + '</div>' +
+          '<div style="font-size:0.68rem;opacity:0.8;" class="tabular">' + count + (dayHasConflict ? ' ⚠' : '') + '</div>' +
+        '</button>'
+      );
+    }).join("");
+
+    const mobileBlocks = blocksByDay[activeDay] || [];
+    const mobileListHtml = mobileBlocks.length
+      ? mobileBlocks.map(b =>
+          '<button type="button" class="mobile-class-card' + (b.hasConflict ? ' conflict' : '') + '" ' +
+            'data-planner-edit-item="' + U.escapeHtml(b.subjectId) + '" ' +
+            'style="border-left-color:' + U.escapeHtml(b.color) + ';">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700;font-size:0.9rem;">' + U.escapeHtml(b.subjectName) + '</div>' +
+              '<div style="font-size:0.78rem;color:var(--text-secondary);">' +
+                (b.room ? U.escapeHtml(b.room) : 'Sem sala definida') +
+                (b.professor ? ' • ' + U.escapeHtml(b.professor) : '') +
+              '</div>' +
+              (b.hasConflict ? '<span class="cal-conflict-tag" style="margin-top:5px;">⚠ Choque de horário</span>' : '') +
+            '</div>' +
+            '<div style="text-align:right;flex-shrink:0;">' +
+              '<div class="tabular" style="font-weight:750;font-size:0.88rem;">' + U.escapeHtml(b.start) + '–' + U.escapeHtml(b.end) + '</div>' +
+              '<div class="tabular" style="font-size:0.73rem;color:var(--text-secondary);">' + U.formatDuration(b.durationMinutes) + '</div>' +
+            '</div>' +
+          '</button>'
+        ).join("")
+      : '<div class="empty-entries">Nenhuma aula planejada para ' + U.getDayLabel(activeDay) + '.</div>';
+
+    return (
+      '<section class="card planner-preview-card" aria-label="Pré-visualização da grade semanal do rascunho">' +
+        '<div class="planner-section-head">' +
+          '<div>' +
+            '<h3>Pré-visualização da Grade Semanal</h3>' +
+            '<p>Clique em qualquer bloco para ajustar os horários, sala ou professor da disciplina.</p>' +
+          '</div>' +
+          headerRightHtml +
+        '</div>' +
+        '<div class="calendar-desktop-wrap planner-mini-cal">' +
+          '<div class="calendar-grid-header">' + headerCells + '</div>' +
+          '<div class="calendar-grid-body">' +
+            '<div class="cal-time-col" style="height:' + totalHeight + 'px;">' + timeLabelsHtml + '</div>' +
+            dayColsHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="calendar-mobile-wrap">' +
+          '<div class="mobile-day-tabs">' + mobileTabsHtml + '</div>' +
+          '<div class="mobile-day-list">' + mobileListHtml + '</div>' +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function renderEnrollmentPlannerView(renderCtx, planner, analysis) {
+    const courseProgress = getPlannerCourseProgress(renderCtx);
+    lastPlannerCourseProgress = courseProgress;
+
+    const showAll = Boolean(ST.uiState.plannerShowAllCatalog);
+    const curSearch = ST.uiState.plannerSearch || "";
+    const availableCount = courseProgress && courseProgress.counts ? courseProgress.counts.available : 0;
+    const totalCatalogCount = courseProgress && courseProgress.counts ? courseProgress.counts.total : 0;
+
+    const scheduledSubjectsCount = planner.items.filter(it => (it.schedules || []).length > 0).length;
+
+    const conflictValClass = analysis.conflictCount > 0 ? " danger" : " approved";
+    const conflictValText = analysis.conflictCount > 0
+      ? analysis.conflictCount + (analysis.conflictCount === 1 ? " choque" : " choques")
+      : "Sem choques";
+    const conflictSubText = analysis.conflictCount > 0
+      ? "Verifique os blocos destacados em vermelho"
+      : (scheduledSubjectsCount > 0 ? "Todos os horários são compatíveis" : "Adicione horários para validar");
+
+    const daysValText = analysis.daysPerWeek + (analysis.daysPerWeek === 1 ? " dia/sem" : " dias/sem");
+    const daysSubText = analysis.daysPerWeek > 0
+      ? analysis.weekdayLabels.join(", ") + " • " + U.formatDuration(analysis.totalWeeklyMinutes) + "/sem"
+      : "Defina horários nas matérias do rascunho";
+
+    let transportValHtml = "";
+    let transportSubHtml = "";
+    if (analysis.transport.hasFare) {
+      transportValHtml = '<span class="kpi-value tabular">' + U.formatCurrency(analysis.transport.weeklyCost) + '<span class="planner-kpi-unit">/sem</span></span>';
+      transportSubHtml =
+        '<span class="kpi-sub tabular">' +
+          (analysis.daysPerWeek > 0
+            ? '~' + U.formatCurrency(analysis.transport.monthlyCost) + '/mês (4 sem.) • ' + U.formatCurrency(analysis.transport.dailyCost) + '/dia'
+            : 'Diária: ' + U.formatCurrency(analysis.transport.dailyCost) + ' • defina horários para estimar') +
+        '</span>';
+    } else {
+      transportValHtml = '<span class="kpi-value warning" style="font-size:1.15rem;">Tarifa não config.</span>';
+      transportSubHtml =
+        '<span class="kpi-sub">' +
+          'Configure suas passagens em <button type="button" class="planner-inline-link" id="btnPlannerGoTransport">Transporte e Feriados →</button>' +
+        '</span>';
+    }
+
+    const conflictBannerHtml = analysis.conflictCount > 0
+      ? '<div class="alert-banner danger">' +
+          '<div class="alert-banner-content">' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+            '<div>' +
+              '<div class="alert-banner-title">Choque de horário detectado no rascunho (' + analysis.conflictCount + (analysis.conflictCount === 1 ? ' conflito' : ' conflitos') + ')</div>' +
+              '<ul class="alert-banner-list">' +
+                analysis.conflicts.map(c =>
+                  '<li><strong>' + U.getDayLabel(c.day) + '</strong>: ' +
+                    U.escapeHtml(c.a.subjectName) + ' (' + U.escapeHtml(c.a.start) + '–' + U.escapeHtml(c.a.end) + ') conflita com ' +
+                    U.escapeHtml(c.b.subjectName) + ' (' + U.escapeHtml(c.b.start) + '–' + U.escapeHtml(c.b.end) + ')' +
+                  '</li>'
+                ).join("") +
+              '</ul>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      : '';
+
+    const draftItemsHtml = planner.items.length
+      ? '<div class="planner-draft-list">' +
+          planner.items.map(item => {
+            const hasConflict = analysis.conflictSubjectIds.has(item.id);
+            const itemConflicts = analysis.conflictsBySubjectId[item.id] || [];
+            const metaParts = [formatHoursCompact(item.workloadHours)];
+            if (item.type) metaParts.push(U.escapeHtml(item.type));
+            if (item.professor) metaParts.push("Prof.: " + U.escapeHtml(item.professor));
+            if (item.room) metaParts.push("Sala: " + U.escapeHtml(item.room));
+
+            const schedulesHtml = (item.schedules && item.schedules.length)
+              ? item.schedules.map(sch => {
+                  const isConf = analysis.conflictBlockIds.has(sch.id);
+                  return (
+                    '<span class="schedule-chip tabular' + (isConf ? ' conflict' : '') + '">' +
+                      U.getDayShort(sch.day) + ' ' + U.escapeHtml(sch.start) + '–' + U.escapeHtml(sch.end) +
+                      (isConf ? ' ⚠' : '') +
+                    '</span>'
+                  );
+                }).join("")
+              : '<span class="field-hint">Sem horário definido ainda</span>';
+
+            const conflictListHtml = itemConflicts.length
+              ? '<div class="planner-item-conflict-box">' +
+                  itemConflicts.map(cf =>
+                    '<div>⚠ <strong>' + U.getDayLabel(cf.day) + '</strong> (' + U.escapeHtml(cf.selfStart) + '–' + U.escapeHtml(cf.selfEnd) + ') colide com <strong>' + U.escapeHtml(cf.otherName) + '</strong> (' + U.escapeHtml(cf.otherStart) + '–' + U.escapeHtml(cf.otherEnd) + ')</div>'
+                  ).join("") +
+                '</div>'
+              : '';
+
+            return (
+              '<article class="planner-draft-item' + (hasConflict ? ' has-conflict' : '') + '" style="border-left-color:' + U.escapeHtml(item.color) + ';">' +
+                '<div class="planner-draft-top">' +
+                  '<div class="planner-draft-title-wrap">' +
+                    (item.code ? '<span class="catalog-code-badge tabular">' + U.escapeHtml(item.code) + '</span>' : '') +
+                    '<h4 class="planner-draft-name">' + U.escapeHtml(item.name) + '</h4>' +
+                  '</div>' +
+                  (hasConflict ? '<span class="planner-tag conflict">⚠ Choque</span>' : '') +
+                '</div>' +
+                '<div class="planner-draft-meta">' + metaParts.join('<span>•</span>') + '</div>' +
+                '<div class="planner-draft-schedules">' + schedulesHtml + '</div>' +
+                conflictListHtml +
+                '<div class="planner-draft-footer">' +
+                  '<button type="button" class="btn btn-secondary btn-xs" data-planner-edit-item="' + U.escapeHtml(item.id) + '">Horários / Editar</button>' +
+                  '<button type="button" class="btn btn-danger btn-xs" data-planner-remove-item="' + U.escapeHtml(item.id) + '">Remover</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join("") +
+        '</div>'
+      : '<div class="planner-draft-empty">' +
+          '<strong>Rascunho vazio</strong>' +
+          '<p>Selecione disciplinas disponíveis do catálogo de Zootecnia ao lado ou cadastre uma disciplina avulsa para montar a grade do próximo semestre.</p>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="btnPlannerEmptyAddCustom">+ Disciplina avulsa</button>' +
+        '</div>';
+
+    return (
+      '<div class="page-header">' +
+        '<div>' +
+          '<div class="planner-title-row">' +
+            '<h2>Planejador de Matrícula</h2>' +
+            '<span class="planner-target-badge">Alvo: <strong>' + U.escapeHtml(planner.targetSemesterName) + '</strong></span>' +
+          '</div>' +
+          '<p>Simule combinações de matérias e horários antes da matrícula, detecte choques e estime dias presenciais e transporte.</p>' +
+        '</div>' +
+        '<div class="page-actions">' +
+          '<button type="button" class="btn btn-danger btn-sm" id="btnPlannerClearAll"' + (planner.items.length ? '' : ' disabled') + '>Limpar rascunho</button>' +
+          '<button type="button" class="btn btn-primary" id="btnPlannerOpenCommit"' + (planner.items.length ? '' : ' disabled') + '>' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+            'Criar semestre com esta grade' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="summary-grid-4">' +
+        '<div class="kpi-card surface-card">' +
+          '<span class="kpi-label">Disciplinas &amp; Carga Horária</span>' +
+          '<span class="kpi-value tabular">' + analysis.subjectCount + '<span class="planner-kpi-unit"> • ' + formatHoursCompact(analysis.totalWorkloadHours) + '</span></span>' +
+          '<span class="kpi-sub tabular">' + scheduledSubjectsCount + ' de ' + analysis.subjectCount + ' com horário semanal</span>' +
+        '</div>' +
+        '<div class="kpi-card surface-card">' +
+          '<span class="kpi-label">Choques de Horário</span>' +
+          '<span class="kpi-value tabular' + conflictValClass + '">' + U.escapeHtml(conflictValText) + '</span>' +
+          '<span class="kpi-sub">' + U.escapeHtml(conflictSubText) + '</span>' +
+        '</div>' +
+        '<div class="kpi-card surface-card">' +
+          '<span class="kpi-label">Dias Presenciais / Semana</span>' +
+          '<span class="kpi-value tabular">' + U.escapeHtml(daysValText) + '</span>' +
+          '<span class="kpi-sub tabular">' + U.escapeHtml(daysSubText) + '</span>' +
+        '</div>' +
+        '<div class="kpi-card surface-card">' +
+          '<span class="kpi-label">Estimativa de Transporte</span>' +
+          transportValHtml +
+          transportSubHtml +
+        '</div>' +
+      '</div>' +
+
+      conflictBannerHtml +
+
+      '<section class="planner-workspace-grid" aria-label="Montagem do rascunho de matrícula">' +
+        // Left: Searchable Catalog Selector
+        '<div class="card planner-catalog-card">' +
+          '<div class="planner-section-head">' +
+            '<div>' +
+              '<h3>Catálogo de Zootecnia</h3>' +
+              '<p>Disciplinas disponíveis priorizadas pelo seu progresso curricular</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-secondary btn-xs" id="btnPlannerAddCustom">+ Disciplina avulsa</button>' +
+          '</div>' +
+
+          '<div class="progress-search-wrap" style="flex:0 0 auto;">' +
+            '<svg class="progress-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+            '<input type="search" id="plannerSearchInput" class="input progress-search-input" placeholder="Buscar por código ou nome (ex: IZ326, Nutrição)..." value="' + U.escapeHtml(curSearch) + '" autocomplete="off" />' +
+            '<button type="button" class="progress-search-clear' + (curSearch ? '' : ' hidden') + '" id="btnClearPlannerSearch" aria-label="Limpar busca" title="Limpar busca">×</button>' +
+          '</div>' +
+
+          '<div class="filter-pills" role="group" aria-label="Filtro do catálogo no planejador">' +
+            '<button type="button" class="filter-pill' + (!showAll ? ' active' : '') + '" data-planner-catalog-mode="available">Disponíveis <span class="tabular">(' + availableCount + ')</span></button>' +
+            '<button type="button" class="filter-pill' + (showAll ? ' active' : '') + '" data-planner-catalog-mode="all">Todo o catálogo <span class="tabular">(' + totalCatalogCount + ')</span></button>' +
+          '</div>' +
+
+          '<div id="plannerCatalogListArea">' +
+            renderPlannerCatalogListHtml(courseProgress, planner) +
+          '</div>' +
+        '</div>' +
+
+        // Right: Draft List
+        '<div class="card planner-draft-card">' +
+          '<div class="planner-section-head">' +
+            '<div>' +
+              '<h3>Rascunho de Matrícula (' + analysis.subjectCount + ')</h3>' +
+              '<p class="tabular">Carga horária total: <strong>' + formatHoursCompact(analysis.totalWorkloadHours) + '</strong></p>' +
+            '</div>' +
+          '</div>' +
+          draftItemsHtml +
+        '</div>' +
+      '</section>' +
+
+      renderPlannerWeeklyPreview(planner, analysis)
+    );
+  }
+
+  function updatePlannerCatalogAreaOnly() {
+    const planner = ensurePlannerState();
+    const cp = lastPlannerCourseProgress || getPlannerCourseProgress();
+    const area = document.getElementById("plannerCatalogListArea");
+    if (area) {
+      area.innerHTML = renderPlannerCatalogListHtml(cp, planner);
+      bindPlannerCatalogButtons(area);
+    }
+    const clearBtn = document.getElementById("btnClearPlannerSearch");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !ST.uiState.plannerSearch);
+    document.querySelectorAll("[data-planner-catalog-mode]").forEach(btn => {
+      const mode = btn.getAttribute("data-planner-catalog-mode");
+      btn.classList.toggle("active", (mode === "all") === Boolean(ST.uiState.plannerShowAllCatalog));
+    });
+  }
+
+  function addCatalogEntryToPlanner(code) {
+    if (!code) return;
+    const planner = ensurePlannerState();
+    const item = Catalog && typeof Catalog.findByCode === "function" ? Catalog.findByCode(code) : null;
+    if (!item) return;
+
+    if (isEntryInPlannerDraft(item, planner.items)) {
+      U.showToast(item.code + " já está no rascunho.", "info");
+      return;
+    }
+
+    const newItem = {
+      id: U.generateId("pln"),
+      code: item.code || "",
+      name: item.name || "",
+      workloadHours: Number(item.workloadHours) || 60,
+      type: item.category || "Obrigatória",
+      professor: "",
+      room: "",
+      color: U.pickNextColor(planner.items),
+      maxAbsencePercent: 25,
+      totalEvaluations: 2,
+      minAverage: 5.0,
+      capAtTen: true,
+      schedules: []
+    };
+
+    planner.items.push(newItem);
+    Storage.saveState();
+    window.PortalApp.renderAll();
+    U.showToast('"' + newItem.name + '" adicionada ao rascunho!', "success");
+  }
+
+  function renderPlannerColorPicker(selectedHex) {
+    const wrap = document.getElementById("plannerItemColorPicker");
+    const hidden = document.getElementById("plannerItemColorInput");
+    if (!wrap || !hidden) return;
+    hidden.value = selectedHex;
+    wrap.innerHTML = U.SUBJECT_COLORS.map(c =>
+      '<button type="button" class="color-swatch' + (c.hex === selectedHex ? ' active' : '') + '" ' +
+        'style="background:' + c.hex + ';" data-pick-planner-color="' + c.hex + '" title="' + U.escapeHtml(c.name) + '" aria-label="Cor ' + U.escapeHtml(c.name) + '"></button>'
+    ).join("");
+    wrap.querySelectorAll("[data-pick-planner-color]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        renderPlannerColorPicker(btn.getAttribute("data-pick-planner-color"));
+      });
+    });
+  }
+
+  function updatePlannerWorkloadShortcuts() {
+    const wl = U.parseDecimal(document.getElementById("plannerItemWorkloadInput").value);
+    document.querySelectorAll("#plannerWorkloadShortcuts [data-planner-workload]").forEach(btn => {
+      const val = Number(btn.getAttribute("data-planner-workload"));
+      btn.classList.toggle("active", Number.isFinite(wl) && Math.abs(wl - val) < 0.001);
+    });
+  }
+
+  function openPlannerItemModal(item) {
+    const isEdit = Boolean(item);
+    const planner = ensurePlannerState();
+
+    document.getElementById("plannerItemModalTitle").textContent = isEdit ? "Editar Disciplina e Horários" : "Nova Disciplina Avulsa";
+    document.getElementById("plannerItemSubmitBtn").textContent = isEdit ? "Salvar Alterações" : "Adicionar ao Rascunho";
+    document.getElementById("plannerItemIdInput").value = isEdit ? item.id : "";
+    document.getElementById("plannerItemNameInput").value = isEdit ? (item.name || "") : "";
+    document.getElementById("plannerItemCodeInput").value = isEdit ? (item.code || "") : "";
+    document.getElementById("plannerItemWorkloadInput").value = isEdit ? String(item.workloadHours || 60) : "60";
+    document.getElementById("plannerItemTypeSelect").value = isEdit ? (item.type || "Avulsa") : "Avulsa";
+    document.getElementById("plannerItemProfInput").value = isEdit ? (item.professor || "") : "";
+    document.getElementById("plannerItemRoomInput").value = isEdit ? (item.room || "") : "";
+
+    const colorHex = isEdit ? item.color : U.pickNextColor(planner.items);
+    renderPlannerColorPicker(colorHex);
+    updatePlannerWorkloadShortcuts();
+
+    const schContainer = document.getElementById("plannerScheduleRowsContainer");
+    schContainer.innerHTML = "";
+    if (isEdit && Array.isArray(item.schedules) && item.schedules.length) {
+      item.schedules.forEach(s => schContainer.appendChild(createScheduleRowElement(s)));
+    } else if (isEdit) {
+      // Convenience: pre-add 1 ready schedule row when user opens "Horários / Editar" on an unscheduled item
+      schContainer.appendChild(createScheduleRowElement({ day: 1, start: "08:00", end: "10:00" }));
+    }
+
+    const errEl = document.getElementById("plannerItemFormError");
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+
+    U.openModal("plannerItemModalBackdrop");
+    setTimeout(() => {
+      const targetEl = isEdit
+        ? schContainer.querySelector(".sch-day") || document.getElementById("plannerItemNameInput")
+        : document.getElementById("plannerItemNameInput");
+      if (targetEl) targetEl.focus();
+    }, 40);
+  }
+
+  function removePlannerItem(itemId) {
+    const planner = ensurePlannerState();
+    const idx = planner.items.findIndex(it => it.id === itemId);
+    if (idx < 0) return;
+    const removed = planner.items.splice(idx, 1)[0];
+    Storage.saveState();
+    window.PortalApp.renderAll();
+    U.showToast('"' + removed.name + '" removida do rascunho.', "info");
+  }
+
+  function confirmClearPlanner() {
+    const planner = ensurePlannerState();
+    if (!planner.items.length) return;
+    U.openConfirmModal({
+      title: "Limpar rascunho do Planejador",
+      bodyHtml:
+        '<p style="margin:0;">Deseja remover todas as <strong>' + planner.items.length + ' disciplina(s)</strong> do rascunho de matrícula?</p>' +
+        '<p style="margin:0;color:var(--text-secondary);font-size:0.86rem;">Seus semestres reais cadastrados não serão afetados.</p>',
+      buttons: [
+        { label: "Cancelar", className: "btn btn-secondary" },
+        {
+          label: "Limpar rascunho",
+          className: "btn btn-danger-solid",
+          onClick: () => {
+            planner.items = [];
+            Storage.saveState();
+            window.PortalApp.renderAll();
+            U.showToast("Rascunho do Planejador limpo.", "info");
+          }
+        }
+      ]
+    });
+  }
+
+  function findSemesterByNameCI(rawName) {
+    const norm = String(rawName || "").trim().toLowerCase();
+    if (!norm) return null;
+    return ST.state.semesters.find(s => String(s.name || "").trim().toLowerCase() === norm) || null;
+  }
+
+  function countNewSubjectsForSemester(plannerItems, targetSem) {
+    if (!targetSem) return (plannerItems || []).length;
+    const existingCodes = new Set(
+      (targetSem.subjects || []).map(s => normalizeCodeKey(s.code)).filter(Boolean)
+    );
+    const existingNames = new Set(
+      (targetSem.subjects || []).map(s => normalizeKey(s.name)).filter(Boolean)
+    );
+    return (plannerItems || []).filter(item => {
+      const ck = normalizeCodeKey(item.code);
+      const nk = normalizeKey(item.name);
+      if (ck && existingCodes.has(ck)) return false;
+      if (nk && existingNames.has(nk)) return false;
+      return true;
+    }).length;
+  }
+
+  function buildRealSubjectFromPlannerItem(item) {
+    return {
+      id: U.generateId("sub"),
+      name: item.name,
+      code: item.code || "",
+      professor: item.professor || "",
+      room: item.room || "",
+      color: item.color || "#6366f1",
+      workloadHours: Number(item.workloadHours) || 60,
+      maxAbsencePercent: Number.isFinite(Number(item.maxAbsencePercent)) ? Number(item.maxAbsencePercent) : 25,
+      defaultClassMinutes: 100,
+      totalEvaluations: parseInt(item.totalEvaluations, 10) || 2,
+      minAverage: Number.isFinite(Number(item.minAverage)) ? Number(item.minAverage) : 5.0,
+      capAtTen: item.capAtTen !== undefined ? Boolean(item.capAtTen) : true,
+      schedules: (item.schedules || []).map(s => ({
+        id: U.generateId("sch"),
+        day: s.day,
+        start: s.start,
+        end: s.end
+      })),
+      absences: [],
+      entries: []
+    };
+  }
+
+  function refreshPlannerCommitDuplicateState() {
+    const planner = ensurePlannerState();
+    const nameInput = document.getElementById("plannerCommitNameInput");
+    const dupBox = document.getElementById("plannerCommitDuplicateBox");
+    const btnMerge = document.getElementById("btnPlannerMergeExisting");
+    const btnSubmit = document.getElementById("btnPlannerCommitSubmit");
+    if (!nameInput || !dupBox || !btnMerge || !btnSubmit) return;
+
+    const typedName = nameInput.value.trim();
+    const existingSem = findSemesterByNameCI(typedName);
+
+    if (existingSem) {
+      const newCount = countNewSubjectsForSemester(planner.items, existingSem);
+      dupBox.innerHTML =
+        'Já existe um semestre chamado <strong>' + U.escapeHtml(existingSem.name) + '</strong>. ' +
+        'Digite outro nome acima para criar um semestre separado, ou clique em <strong>Adicionar inéditas</strong> para incluir apenas as ' +
+        '<strong>' + newCount + '</strong> disciplina(s) que ainda não existem em <strong>' + U.escapeHtml(existingSem.name) + '</strong> (sem sobrescrever dados existentes).';
+      dupBox.classList.remove("hidden");
+      btnMerge.classList.remove("hidden");
+      btnMerge.disabled = newCount === 0;
+      btnMerge.textContent = newCount > 0
+        ? 'Adicionar ' + newCount + ' inédita(s) em "' + existingSem.name + '"'
+        : 'Todas já existem em "' + existingSem.name + '"';
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Escolha outro nome";
+    } else {
+      dupBox.classList.add("hidden");
+      dupBox.innerHTML = "";
+      btnMerge.classList.add("hidden");
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = typedName ? ('Criar semestre "' + typedName + '"') : "Criar Semestre";
+    }
+  }
+
+  function openPlannerCommitModal() {
+    const planner = ensurePlannerState();
+    if (!planner.items.length) return;
+    const analysis = Calc.analyzeEnrollmentPlanner(planner, ST.state.transport);
+
+    const summaryBox = document.getElementById("plannerCommitSummaryBox");
+    const conflictBox = document.getElementById("plannerCommitConflictBox");
+    const nameInput = document.getElementById("plannerCommitNameInput");
+    const startInput = document.getElementById("plannerCommitStartInput");
+    const endInput = document.getElementById("plannerCommitEndInput");
+    const activateInput = document.getElementById("plannerCommitActivateInput");
+    const clearInput = document.getElementById("plannerCommitClearInput");
+    const errEl = document.getElementById("plannerCommitFormError");
+
+    summaryBox.innerHTML =
+      '<strong>' + analysis.subjectCount + (analysis.subjectCount === 1 ? ' disciplina' : ' disciplinas') + '</strong> • ' +
+      '<strong class="tabular">' + formatHoursCompact(analysis.totalWorkloadHours) + '</strong>' +
+      (analysis.daysPerWeek > 0 ? (' • ' + analysis.daysPerWeek + ' dias/sem (' + U.escapeHtml(analysis.weekdayLabels.join(", ")) + ')') : '') +
+      '<br/><span style="font-size:0.78rem;color:var(--text-secondary);">Seus semestres anteriores permanecerão 100% intactos.</span>';
+
+    if (analysis.conflictCount > 0) {
+      conflictBox.innerHTML =
+        '<strong>⚠ Atenção: ' + (analysis.conflictCount === 1 ? 'existe 1 choque' : ('existem ' + analysis.conflictCount + ' choques')) + ' de horário no rascunho.</strong><br/>' +
+        analysis.conflicts.map(c =>
+          U.getDayLabel(c.day) + ': ' + U.escapeHtml(c.a.subjectName) + ' (' + U.escapeHtml(c.a.start) + '–' + U.escapeHtml(c.a.end) + ') × ' +
+          U.escapeHtml(c.b.subjectName) + ' (' + U.escapeHtml(c.b.start) + '–' + U.escapeHtml(c.b.end) + ')'
+        ).join('<br/>');
+      conflictBox.classList.remove("hidden");
+    } else {
+      conflictBox.classList.add("hidden");
+      conflictBox.innerHTML = "";
+    }
+
+    const suggested = planner.targetSemesterName || Storage.suggestNextSemesterName(ST.state.semesters);
+    nameInput.value = suggested;
+    startInput.value = planner.startDate || "";
+    endInput.value = planner.endDate || "";
+    activateInput.checked = true;
+    clearInput.checked = false;
+    errEl.textContent = "";
+    errEl.classList.add("hidden");
+
+    refreshPlannerCommitDuplicateState();
+    U.openModal("plannerCommitModalBackdrop");
+    setTimeout(() => { nameInput.focus(); }, 40);
+  }
+
+  function bindPlannerCatalogButtons(scope) {
+    const root = scope || document.getElementById("plannerCatalogListArea");
+    if (!root) return;
+    root.querySelectorAll("[data-planner-add-code]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        addCatalogEntryToPlanner(btn.getAttribute("data-planner-add-code"));
+      });
+    });
+  }
+
   function bindEvents() {
+    document.querySelectorAll("[data-semesters-subtab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.getAttribute("data-semesters-subtab") === "planner" ? "planner" : "current";
+        if (ST.uiState.semestersSubTab !== nextMode) {
+          ST.uiState.semestersSubTab = nextMode;
+          window.PortalApp.renderActiveTab();
+        }
+      });
+    });
+
+    if (ST.uiState.semestersSubTab === "planner") {
+      const btnAddCustom = document.getElementById("btnPlannerAddCustom");
+      if (btnAddCustom) btnAddCustom.addEventListener("click", () => openPlannerItemModal(null));
+
+      const btnEmptyAddCustom = document.getElementById("btnPlannerEmptyAddCustom");
+      if (btnEmptyAddCustom) btnEmptyAddCustom.addEventListener("click", () => openPlannerItemModal(null));
+
+      const btnClearAll = document.getElementById("btnPlannerClearAll");
+      if (btnClearAll) btnClearAll.addEventListener("click", confirmClearPlanner);
+
+      const btnOpenCommit = document.getElementById("btnPlannerOpenCommit");
+      if (btnOpenCommit) btnOpenCommit.addEventListener("click", openPlannerCommitModal);
+
+      const btnGoTransport = document.getElementById("btnPlannerGoTransport");
+      if (btnGoTransport) btnGoTransport.addEventListener("click", () => window.PortalApp.setActiveTab("transport"));
+
+      const searchInput = document.getElementById("plannerSearchInput");
+      if (searchInput) {
+        searchInput.addEventListener("input", () => {
+          ST.uiState.plannerSearch = searchInput.value;
+          updatePlannerCatalogAreaOnly();
+        });
+      }
+
+      const btnClearSearch = document.getElementById("btnClearPlannerSearch");
+      if (btnClearSearch) {
+        btnClearSearch.addEventListener("click", () => {
+          ST.uiState.plannerSearch = "";
+          if (searchInput) {
+            searchInput.value = "";
+            searchInput.focus();
+          }
+          updatePlannerCatalogAreaOnly();
+        });
+      }
+
+      document.querySelectorAll("[data-planner-catalog-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ST.uiState.plannerShowAllCatalog = btn.getAttribute("data-planner-catalog-mode") === "all";
+          updatePlannerCatalogAreaOnly();
+        });
+      });
+
+      bindPlannerCatalogButtons(document.getElementById("plannerCatalogListArea"));
+
+      document.querySelectorAll("[data-planner-edit-item]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-planner-edit-item");
+          const item = ensurePlannerState().items.find(it => it.id === id);
+          if (item) openPlannerItemModal(item);
+        });
+      });
+
+      document.querySelectorAll("[data-planner-remove-item]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          removePlannerItem(btn.getAttribute("data-planner-remove-item"));
+        });
+      });
+
+      document.querySelectorAll("[data-planner-mobile-day]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ST.uiState.plannerMobileDay = parseInt(btn.getAttribute("data-planner-mobile-day"), 10) || 1;
+          window.PortalApp.renderActiveTab();
+        });
+      });
+
+      return;
+    }
+
     const btnWelcomeCreate = document.getElementById("btnWelcomeCreateSemester");
     if (btnWelcomeCreate) btnWelcomeCreate.addEventListener("click", () => openSemesterModal(null));
 
@@ -1418,6 +2368,245 @@
         U.showToast('Matéria "' + name + '" cadastrada!', "success");
       }
     });
+
+    // ============================
+    // Enrollment Planner Modal Listeners
+    // ============================
+    document.querySelectorAll("#plannerWorkloadShortcuts [data-planner-workload]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("plannerItemWorkloadInput").value = btn.getAttribute("data-planner-workload");
+        updatePlannerWorkloadShortcuts();
+      });
+    });
+
+    const plannerWlInput = document.getElementById("plannerItemWorkloadInput");
+    if (plannerWlInput) {
+      plannerWlInput.addEventListener("input", updatePlannerWorkloadShortcuts);
+    }
+
+    const btnAddPlannerSch = document.getElementById("btnAddPlannerScheduleRow");
+    if (btnAddPlannerSch) {
+      btnAddPlannerSch.addEventListener("click", () => {
+        const container = document.getElementById("plannerScheduleRowsContainer");
+        const existingCount = container.querySelectorAll(".schedule-editor-row").length;
+        const defaultDay = Math.min(6, 1 + existingCount * 2);
+        container.appendChild(createScheduleRowElement({ day: defaultDay <= 6 ? defaultDay : 1, start: "08:00", end: "10:00" }));
+      });
+    }
+
+    const plannerItemForm = document.getElementById("plannerItemForm");
+    if (plannerItemForm) {
+      plannerItemForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("plannerItemFormError");
+        function setErr(msg) {
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
+        }
+
+        const id = document.getElementById("plannerItemIdInput").value.trim();
+        const name = document.getElementById("plannerItemNameInput").value.trim().slice(0, 100);
+        const code = document.getElementById("plannerItemCodeInput").value.trim().slice(0, 24);
+        const workloadHours = U.parseDecimal(document.getElementById("plannerItemWorkloadInput").value);
+        const type = document.getElementById("plannerItemTypeSelect").value || "Avulsa";
+        const professor = document.getElementById("plannerItemProfInput").value.trim().slice(0, 60);
+        const room = document.getElementById("plannerItemRoomInput").value.trim().slice(0, 40);
+        const color = document.getElementById("plannerItemColorInput").value || "#6366f1";
+
+        if (!name) return setErr("Informe o nome da disciplina.");
+        if (!Number.isFinite(workloadHours) || workloadHours < 1 || workloadHours > 500) {
+          return setErr("Informe uma carga horária válida entre 1h e 500h.");
+        }
+
+        const schedules = [];
+        const rows = document.querySelectorAll("#plannerScheduleRowsContainer .schedule-editor-row");
+        for (let i = 0; i < rows.length; i++) {
+          const row = rows[i];
+          const day = parseInt(row.querySelector(".sch-day").value, 10);
+          const start = row.querySelector(".sch-start").value;
+          const end = row.querySelector(".sch-end").value;
+          const sMin = U.timeToMinutes(start);
+          const eMin = U.timeToMinutes(end);
+          if (!Number.isFinite(sMin) || !Number.isFinite(eMin) || eMin <= sMin) {
+            return setErr("Verifique os horários: a hora de término precisa ser maior que a hora de início.");
+          }
+          schedules.push({
+            id: row.getAttribute("data-sch-id") || U.generateId("sch"),
+            day,
+            start: U.minutesToTime(sMin),
+            end: U.minutesToTime(eMin)
+          });
+        }
+
+        const planner = ensurePlannerState();
+        const roundedWl = Math.round(workloadHours * 10) / 10;
+
+        if (id) {
+          const existing = planner.items.find(it => it.id === id);
+          if (existing) {
+            existing.name = name;
+            existing.code = code;
+            existing.workloadHours = roundedWl;
+            existing.type = type;
+            existing.professor = professor;
+            existing.room = room;
+            existing.color = color;
+            existing.schedules = schedules;
+          }
+        } else {
+          planner.items.push({
+            id: U.generateId("pln"),
+            code,
+            name,
+            workloadHours: roundedWl,
+            type,
+            professor,
+            room,
+            color,
+            maxAbsencePercent: 25,
+            totalEvaluations: 2,
+            minAverage: 5.0,
+            capAtTen: true,
+            schedules
+          });
+        }
+
+        Storage.saveState();
+        U.closeModal("plannerItemModalBackdrop");
+        window.PortalApp.renderAll();
+        U.showToast(id ? "Disciplina atualizada no rascunho!" : '"' + name + '" adicionada ao rascunho!', "success");
+      });
+    }
+
+    const commitNameInput = document.getElementById("plannerCommitNameInput");
+    if (commitNameInput) {
+      commitNameInput.addEventListener("input", refreshPlannerCommitDuplicateState);
+    }
+
+    const btnMergeExisting = document.getElementById("btnPlannerMergeExisting");
+    if (btnMergeExisting) {
+      btnMergeExisting.addEventListener("click", () => {
+        const planner = ensurePlannerState();
+        const name = document.getElementById("plannerCommitNameInput").value.trim();
+        const existingSem = findSemesterByNameCI(name);
+        if (!existingSem) return;
+
+        const existingCodes = new Set(
+          (existingSem.subjects || []).map(s => normalizeCodeKey(s.code)).filter(Boolean)
+        );
+        const existingNames = new Set(
+          (existingSem.subjects || []).map(s => normalizeKey(s.name)).filter(Boolean)
+        );
+
+        let addedCount = 0;
+        planner.items.forEach(item => {
+          const ck = normalizeCodeKey(item.code);
+          const nk = normalizeKey(item.name);
+          if ((ck && existingCodes.has(ck)) || (nk && existingNames.has(nk))) return;
+          existingSem.subjects.push(buildRealSubjectFromPlannerItem(item));
+          if (ck) existingCodes.add(ck);
+          if (nk) existingNames.add(nk);
+          addedCount++;
+        });
+
+        if (addedCount === 0) {
+          U.showToast('Todas as disciplinas do rascunho já existem em "' + existingSem.name + '".', "info");
+          return;
+        }
+
+        const shouldActivate = document.getElementById("plannerCommitActivateInput").checked;
+        const shouldClear = document.getElementById("plannerCommitClearInput").checked;
+        if (shouldActivate) {
+          ST.state.activeSemesterId = existingSem.id;
+          ST.uiState.semestersSubTab = "current";
+        }
+        if (shouldClear) {
+          planner.items = [];
+        }
+
+        Storage.ensureValidSelections();
+        Storage.saveState();
+        U.closeModal("plannerCommitModalBackdrop");
+        window.PortalApp.renderAll();
+        U.showToast(addedCount + ' disciplina(s) adicionada(s) em "' + existingSem.name + '"!', "success");
+      });
+    }
+
+    const plannerCommitForm = document.getElementById("plannerCommitForm");
+    if (plannerCommitForm) {
+      plannerCommitForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("plannerCommitFormError");
+        function setErr(msg) {
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
+        }
+
+        const planner = ensurePlannerState();
+        if (!planner.items.length) return setErr("O rascunho está vazio.");
+
+        const name = document.getElementById("plannerCommitNameInput").value.trim().slice(0, 40);
+        const startDate = document.getElementById("plannerCommitStartInput").value.trim();
+        const endDate = document.getElementById("plannerCommitEndInput").value.trim();
+
+        if (!name) return setErr("Informe o nome do novo semestre (ex: 2027.1).");
+        if (findSemesterByNameCI(name)) {
+          refreshPlannerCommitDuplicateState();
+          return setErr('Já existe um semestre com o nome "' + name + '". Escolha outro nome ou adicione as inéditas ao existente.');
+        }
+
+        if ((startDate && !endDate) || (!startDate && endDate)) {
+          return setErr("Preencha tanto a data de início quanto a data de fim, ou deixe ambas em branco.");
+        }
+        if (startDate && endDate) {
+          if (!U.isValidIsoDate(startDate) || !U.isValidIsoDate(endDate)) {
+            return setErr("Informe datas válidas para o semestre.");
+          }
+          if (U.diffDaysIso(startDate, endDate) < 0) {
+            return setErr("A data de fim precisa ser igual ou posterior à data de início.");
+          }
+        }
+
+        const newSubjects = planner.items.map(buildRealSubjectFromPlannerItem);
+        const newSem = {
+          id: U.generateId("sem"),
+          name,
+          startDate,
+          endDate,
+          subjects: newSubjects,
+          events: []
+        };
+
+        ST.state.semesters.push(newSem);
+
+        const shouldActivate = document.getElementById("plannerCommitActivateInput").checked;
+        const shouldClear = document.getElementById("plannerCommitClearInput").checked;
+
+        if (shouldActivate) {
+          ST.state.activeSemesterId = newSem.id;
+          ST.state.selectedGradeSubjectId = newSubjects.length ? newSubjects[0].id : null;
+          ST.clearNewEntryDraft();
+          ST.uiState.semestersSubTab = "current";
+        }
+
+        if (shouldClear) {
+          planner.items = [];
+          planner.startDate = "";
+          planner.endDate = "";
+          planner.targetSemesterName = Storage.suggestNextSemesterName(ST.state.semesters);
+        } else {
+          planner.targetSemesterName = name;
+          planner.startDate = startDate;
+          planner.endDate = endDate;
+        }
+
+        Storage.ensureValidSelections();
+        Storage.saveState();
+        U.closeModal("plannerCommitModalBackdrop");
+        window.PortalApp.renderAll();
+        U.showToast('Semestre "' + name + '" criado com ' + newSubjects.length + ' disciplina(s)!', "success");
+      });
+    }
   }
 
   window.PortalApp.TabSemesters = {

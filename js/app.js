@@ -319,13 +319,13 @@
         openLegacyConfirmModal(file.name, result.subjects);
         return;
       }
-      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.newsPrefs);
+      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.enrollmentPlanner, result.newsPrefs);
     };
     reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
     reader.readAsText(file, "utf-8");
   }
 
-  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress, importedCertificates, importedNewsPrefs) {
+  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress, importedCertificates, importedEnrollmentPlanner, importedNewsPrefs) {
     const totalSubjects = importedSemesters.reduce((acc, s) => acc + s.subjects.length, 0);
     const totalEvents = importedSemesters.reduce((acc, s) => acc + (s.events ? s.events.length : 0), 0);
     const hasExisting = ST.state.semesters.length > 0;
@@ -387,6 +387,9 @@
         } else if (importedCourseProgress) {
           ST.state.certificates = Storage.buildLegacyCertificatesFromCourseProgress(importedCourseProgress);
           Storage.syncCourseProgressHoursFromCertificates(ST.state.courseProgress, ST.state.certificates);
+        }
+        if (importedEnrollmentPlanner) {
+          ST.state.enrollmentPlanner = importedEnrollmentPlanner;
         }
         if (importedNewsPrefs) {
           ST.state.newsPrefs = importedNewsPrefs;
@@ -462,7 +465,7 @@
         return;
       }
       if (result.kind === "portal") {
-        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.newsPrefs);
+        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.enrollmentPlanner, result.newsPrefs);
         return;
       }
       openLegacyConfirmModal(file.name, result.subjects);

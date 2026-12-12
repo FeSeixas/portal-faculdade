@@ -61,7 +61,8 @@
               '<p>Grade montada automaticamente de Segunda a Sábado a partir dos horários das matérias.</p>' +
             '</div>' +
             '<div class="page-actions">' +
-              '<button type="button" class="btn btn-primary" id="btnCalAddSubject">+ Nova Matéria</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="btnCalOpenPlanner">Planejar próximo semestre</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btnCalAddSubject">+ Nova Matéria</button>' +
             '</div>' +
           '</div>' +
           '<div class="empty-state">' +
@@ -198,6 +199,7 @@
             '<p>Clique em qualquer aula para registrar falta rapidamente, ver médias ou editar a matéria.</p>' +
           '</div>' +
           '<div class="page-actions">' +
+            '<button type="button" class="btn btn-secondary btn-sm" id="btnCalOpenPlanner">Planejar próximo semestre</button>' +
             '<button type="button" class="btn btn-primary btn-sm" id="btnCalAddSubject">+ Nova Matéria</button>' +
           '</div>' +
         '</div>' +
@@ -269,6 +271,14 @@
 
     const btnAdd = document.getElementById("btnCalAddSubject");
     if (btnAdd) btnAdd.addEventListener("click", () => window.PortalApp.TabSemesters.openSubjectModal(null));
+
+    const btnOpenPlanner = document.getElementById("btnCalOpenPlanner");
+    if (btnOpenPlanner) {
+      btnOpenPlanner.addEventListener("click", () => {
+        ST.uiState.semestersSubTab = "planner";
+        window.PortalApp.setActiveTab("semesters");
+      });
+    }
 
     document.querySelectorAll("[data-mobile-day]").forEach(btn => {
       btn.addEventListener("click", () => {

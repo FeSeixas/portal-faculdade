@@ -147,6 +147,39 @@
     };
   }
 
+  function suggestNextSemesterName(semesters) {
+    const list = Array.isArray(semesters) ? semesters : [];
+    let bestYear = null;
+    let bestHalf = null;
+    list.forEach(sem => {
+      if (!sem || typeof sem.name !== "string") return;
+      const m = sem.name.match(/(\d{4})\s*[.\-/]\s*([12])/);
+      if (!m) return;
+      const y = parseInt(m[1], 10);
+      const h = parseInt(m[2], 10);
+      if (bestYear === null || y > bestYear || (y === bestYear && h > bestHalf)) {
+        bestYear = y;
+        bestHalf = h;
+      }
+    });
+    if (bestYear !== null) {
+      return bestHalf === 1 ? (bestYear + ".2") : ((bestYear + 1) + ".1");
+    }
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curHalf = now.getMonth() < 6 ? 1 : 2;
+    return curHalf === 1 ? (curY + ".2") : ((curY + 1) + ".1");
+  }
+
+  function createDefaultEnrollmentPlannerState(semesters) {
+    return {
+      targetSemesterName: suggestNextSemesterName(semesters),
+      startDate: "",
+      endDate: "",
+      items: []
+    };
+  }
+
   const currentYM = U.getCurrentYearMonth();
 
   const state = {
@@ -159,10 +192,16 @@
     transport: createDefaultTransportState(),
     courseProgress: createDefaultCourseProgressState(),
     certificates: [],
+    enrollmentPlanner: createDefaultEnrollmentPlannerState(),
     newsPrefs: createDefaultNewsPrefsState()
   };
 
   const uiState = {
+    // Semesters & Enrollment Planner transient state (never synced to Firestore)
+    semestersSubTab: "current", // "current" | "planner"
+    plannerSearch: "",
+    plannerShowAllCatalog: false,
+    plannerMobileDay: (U.getCurrentWeekday() >= 1 && U.getCurrentWeekday() <= 6) ? U.getCurrentWeekday() : 1,
     // Grades tab transient state
     newEntryType: "exam",
     newWorkMode: "attach_exam",
@@ -631,6 +670,85 @@
     return cp;
   }
 
+  function sanitizePlannerItem(raw, indexFallback) {
+    if (!raw || typeof raw !== "object") return null;
+    const name = String(raw.name || "").trim().slice(0, 100);
+    if (!name) return null;
+
+    const rawHours = raw.workloadHours !== undefined ? raw.workloadHours : raw.hours;
+    const parsedHours = U.parseDecimal(rawHours);
+    const workloadHours = Number.isFinite(parsedHours) && parsedHours >= 1 && parsedHours <= 500
+      ? Math.round(parsedHours * 10) / 10
+      : 60;
+
+    const validTypes = ["Obrigatória", "Optativa", "Extensão", "Avulsa"];
+    const type = validTypes.includes(raw.type) ? raw.type : "Avulsa";
+
+    const color = typeof raw.color === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.color)
+      ? raw.color
+      : U.SUBJECT_COLORS[(indexFallback || 0) % U.SUBJECT_COLORS.length].hex;
+
+    const rawMaxAbs = U.parseDecimal(raw.maxAbsencePercent);
+    const maxAbsencePercent = Number.isFinite(rawMaxAbs) && rawMaxAbs >= 0 && rawMaxAbs <= 100 ? rawMaxAbs : 25;
+
+    const rawTotalEvals = parseInt(raw.totalEvaluations, 10);
+    const totalEvaluations = Number.isFinite(rawTotalEvals) && rawTotalEvals >= 1 && rawTotalEvals <= 30 ? rawTotalEvals : 2;
+
+    const rawMinAvg = U.parseDecimal(raw.minAverage);
+    const minAverage = Number.isFinite(rawMinAvg) && rawMinAvg > 0 && rawMinAvg <= 10 ? rawMinAvg : 5.0;
+
+    const schedules = (Array.isArray(raw.schedules) ? raw.schedules : []).map(sanitizeSchedule).filter(Boolean);
+
+    return {
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : U.generateId("pln"),
+      code: String(raw.code || "").trim().slice(0, 24),
+      name,
+      workloadHours,
+      type,
+      professor: String(raw.professor || "").trim().slice(0, 60),
+      room: String(raw.room || "").trim().slice(0, 40),
+      color,
+      maxAbsencePercent,
+      totalEvaluations,
+      minAverage,
+      capAtTen: raw.capAtTen !== undefined ? Boolean(raw.capAtTen) : true,
+      schedules
+    };
+  }
+
+  function sanitizeEnrollmentPlanner(raw, semestersFallback) {
+    const def = createDefaultEnrollmentPlannerState(semestersFallback);
+    if (!raw || typeof raw !== "object") return def;
+
+    const targetSemesterName = String(raw.targetSemesterName || "").trim().slice(0, 40) || def.targetSemesterName;
+
+    let startDate = typeof raw.startDate === "string" && U.isValidIsoDate(raw.startDate) ? raw.startDate.trim() : "";
+    let endDate = typeof raw.endDate === "string" && U.isValidIsoDate(raw.endDate) ? raw.endDate.trim() : "";
+    if (!startDate || !endDate || U.diffDaysIso(startDate, endDate) < 0) {
+      startDate = "";
+      endDate = "";
+    }
+
+    const seen = new Set();
+    const items = [];
+    if (Array.isArray(raw.items)) {
+      raw.items.forEach((it, idx) => {
+        const clean = sanitizePlannerItem(it, idx);
+        if (!clean) return;
+        if (seen.has(clean.id)) clean.id = U.generateId("pln");
+        seen.add(clean.id);
+        items.push(clean);
+      });
+    }
+
+    return {
+      targetSemesterName,
+      startDate,
+      endDate,
+      items
+    };
+  }
+
   function sanitizeNewsPrefs(raw) {
     if (!raw || typeof raw !== "object") return createDefaultNewsPrefsState();
 
@@ -884,6 +1002,7 @@
       transport: state.transport,
       courseProgress: cleanCourseProgress,
       certificates: cleanCertificates,
+      enrollmentPlanner: sanitizeEnrollmentPlanner(state.enrollmentPlanner, state.semesters),
       newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     });
   }
@@ -927,6 +1046,9 @@
       state.certificates = buildLegacyCertificatesFromCourseProgress(state.courseProgress);
     }
     syncCourseProgressHoursFromCertificates(state.courseProgress, state.certificates);
+    state.enrollmentPlanner = parsed.enrollmentPlanner && typeof parsed.enrollmentPlanner === "object"
+      ? sanitizeEnrollmentPlanner(parsed.enrollmentPlanner, semesters)
+      : createDefaultEnrollmentPlannerState(semesters);
     state.newsPrefs = parsed.newsPrefs
       ? sanitizeNewsPrefs(parsed.newsPrefs)
       : createDefaultNewsPrefsState();
@@ -982,6 +1104,7 @@
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
         state.certificates = [];
+        state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
         state.newsPrefs = createDefaultNewsPrefsState();
         renderSyncStatusDom();
         return;
@@ -991,6 +1114,7 @@
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
         state.certificates = [];
+        state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
         state.newsPrefs = createDefaultNewsPrefsState();
       }
     } catch (err) {
@@ -998,6 +1122,7 @@
       state.transport = createDefaultTransportState();
       state.courseProgress = createDefaultCourseProgressState();
       state.certificates = [];
+      state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
       state.newsPrefs = createDefaultNewsPrefsState();
     }
     renderSyncStatusDom();
@@ -1630,6 +1755,7 @@
       transport: state.transport,
       courseProgress: cleanCourseProgress,
       certificates: cleanCertificates,
+      enrollmentPlanner: sanitizeEnrollmentPlanner(state.enrollmentPlanner, state.semesters),
       newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     };
     const jsonStr = JSON.stringify(payload, null, 2);
@@ -1669,13 +1795,16 @@
           const migrated = buildLegacyCertificatesFromCourseProgress(courseProgress);
           if (migrated.length > 0) certificates = migrated;
         }
+        const enrollmentPlanner = parsed.enrollmentPlanner && typeof parsed.enrollmentPlanner === "object"
+          ? sanitizeEnrollmentPlanner(parsed.enrollmentPlanner, semesters)
+          : null;
         const newsPrefs = parsed.newsPrefs && typeof parsed.newsPrefs === "object"
           ? sanitizeNewsPrefs(parsed.newsPrefs)
           : null;
-        if (!semesters.length && !transport && !courseProgress && !certificates && !newsPrefs) {
+        if (!semesters.length && !transport && !courseProgress && !certificates && !enrollmentPlanner && !newsPrefs) {
           return { kind: "invalid", error: "O arquivo não contém semestres ou dados válidos." };
         }
-        return { kind: "portal", semesters, transport, courseProgress, certificates, newsPrefs };
+        return { kind: "portal", semesters, transport, courseProgress, certificates, enrollmentPlanner, newsPrefs };
       }
       // Legacy calculadora-medias.html backup
       const rawLegacySubjects = Array.isArray(parsed)
@@ -1726,6 +1855,8 @@
     MAX_NEWS_READ_IDS,
     createDefaultTransportState,
     createDefaultCourseProgressState,
+    createDefaultEnrollmentPlannerState,
+    suggestNextSemesterName,
     createDefaultNewsPrefsState,
     sanitizeEntry,
     sanitizeSchedule,
@@ -1742,6 +1873,8 @@
     sanitizeCertificates,
     buildLegacyCertificatesFromCourseProgress,
     syncCourseProgressHoursFromCertificates,
+    sanitizePlannerItem,
+    sanitizeEnrollmentPlanner,
     sanitizeNewsPrefs,
     restoreMissingDefaultHolidays,
     cloneSubjectsWithFreshIds,

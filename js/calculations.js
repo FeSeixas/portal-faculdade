@@ -1975,6 +1975,99 @@
     };
   }
 
+  // ============================
+  // Enrollment Planner Analysis (Conflicts, Routine & Transport Estimate)
+  // ============================
+  function analyzeEnrollmentPlanner(planner, transport) {
+    const items = (planner && Array.isArray(planner.items)) ? planner.items : [];
+    const scheduleInfo = detectScheduleConflicts(items);
+    const conflicts = scheduleInfo.conflicts || [];
+    const conflictSubjectIds = new Set();
+    const conflictsBySubjectId = {};
+
+    conflicts.forEach(c => {
+      if (c.a && c.a.subjectId) {
+        conflictSubjectIds.add(c.a.subjectId);
+        if (!conflictsBySubjectId[c.a.subjectId]) conflictsBySubjectId[c.a.subjectId] = [];
+        conflictsBySubjectId[c.a.subjectId].push({
+          day: c.day,
+          selfStart: c.a.start,
+          selfEnd: c.a.end,
+          otherName: c.b ? c.b.subjectName : "",
+          otherStart: c.b ? c.b.start : "",
+          otherEnd: c.b ? c.b.end : ""
+        });
+      }
+      if (c.b && c.b.subjectId && c.b.subjectId !== (c.a && c.a.subjectId)) {
+        conflictSubjectIds.add(c.b.subjectId);
+        if (!conflictsBySubjectId[c.b.subjectId]) conflictsBySubjectId[c.b.subjectId] = [];
+        conflictsBySubjectId[c.b.subjectId].push({
+          day: c.day,
+          selfStart: c.b.start,
+          selfEnd: c.b.end,
+          otherName: c.a ? c.a.subjectName : "",
+          otherStart: c.a ? c.a.start : "",
+          otherEnd: c.a ? c.a.end : ""
+        });
+      }
+    });
+
+    let totalWorkloadHours = 0;
+    let totalWeeklyMinutes = 0;
+    const daySet = new Set();
+
+    items.forEach(item => {
+      if (!item) return;
+      totalWorkloadHours += Number(item.workloadHours) || 0;
+      (item.schedules || []).forEach(sch => {
+        const d = parseInt(sch.day, 10);
+        const sMin = U.timeToMinutes(sch.start);
+        const eMin = U.timeToMinutes(sch.end);
+        if (Number.isFinite(d) && d >= 1 && d <= 6 && Number.isFinite(sMin) && Number.isFinite(eMin) && eMin > sMin) {
+          daySet.add(d);
+          totalWeeklyMinutes += (eMin - sMin);
+        }
+      });
+    });
+
+    const classWeekdays = Array.from(daySet).sort((a, b) => a - b);
+    const daysPerWeek = classWeekdays.length;
+    const weekdayLabels = classWeekdays.map(d => U.getDayShort(d));
+
+    const dailyTransport = getTransportDailySummary(transport);
+    const dailyCost = dailyTransport.totalDailyCost;
+    const hasFare = dailyCost > EPSILON;
+    const weeklyCost = hasFare ? U.roundCurrency(daysPerWeek * dailyCost) : 0;
+    const monthlyCost = hasFare ? U.roundCurrency(daysPerWeek * 4 * dailyCost) : 0;
+    const monthlyAllowance = transport && Number.isFinite(Number(transport.monthlyAllowance))
+      ? U.roundCurrency(Number(transport.monthlyAllowance))
+      : 0;
+
+    return {
+      subjectCount: items.length,
+      totalWorkloadHours: Math.round(totalWorkloadHours * 10) / 10,
+      totalWeeklyMinutes,
+      scheduleInfo,
+      conflicts,
+      conflictCount: conflicts.length,
+      conflictBlockIds: scheduleInfo.conflictBlockIds,
+      conflictSubjectIds,
+      conflictsBySubjectId,
+      classWeekdays,
+      daysPerWeek,
+      weekdayLabels,
+      transport: {
+        hasFare,
+        dailyCost,
+        weeklyCost,
+        monthlyCost,
+        monthlyAllowance,
+        activeCardsCount: dailyTransport.activeCardsCount,
+        activeLegsCount: dailyTransport.activeLegsCount
+      }
+    };
+  }
+
   window.PortalApp.Calc = {
     calculateGrades,
     calculateAbsences,
@@ -1998,6 +2091,7 @@
     calculateCardAutonomy,
     calculateTransportOverview,
     parseCatalogPrerequisites,
-    calculateCourseProgress
+    calculateCourseProgress,
+    analyzeEnrollmentPlanner
   };
 })();
