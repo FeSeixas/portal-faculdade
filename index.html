@@ -19,22 +19,39 @@
   <!-- Top Bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon sidebar-toggle-btn"
+          id="btnToggleSidebar"
+          aria-label="Recolher ou expandir menu lateral"
+          aria-expanded="true"
+          title="Recolher menu lateral"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
           </svg>
-        </div>
-        <div class="brand-text">
-          <h1>Portal Faculdade</h1>
-          <div class="brand-meta">
-            <span class="sync-status-wrap" id="syncStatusWrap" data-sync-state="local" title="Dados salvos localmente no navegador">
-              <span class="save-dot" id="syncStatusDot" aria-hidden="true"></span>
-              <span id="saveStatusText">Local • Salvo automaticamente</span>
-            </span>
-            <span class="backup-meta-sep" id="backupMetaSep" aria-hidden="true">•</span>
-            <span id="lastBackupText" class="backup-meta-text" title="Nenhum backup JSON exportado ainda">Sem backup</span>
+        </button>
+
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1>Portal Faculdade</h1>
+              <span class="brand-course-pill">Zootecnia</span>
+            </div>
+            <div class="brand-meta">
+              <span class="sync-status-wrap" id="syncStatusWrap" data-sync-state="local" title="Dados salvos localmente no navegador">
+                <span class="save-dot" id="syncStatusDot" aria-hidden="true"></span>
+                <span id="saveStatusText">Local • Salvo automaticamente</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -42,96 +59,303 @@
       <div class="topbar-center" id="semesterSwitcherWrap">
         <label for="globalSemesterSelect" class="sr-only">Semestre ativo</label>
         <div class="semester-select-pill">
+          <svg class="semester-select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
           <span class="semester-select-label">Semestre:</span>
           <select id="globalSemesterSelect" class="semester-select" aria-label="Selecionar semestre ativo"></select>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div class="auth-controls" id="authControls">
-          <button type="button" class="btn btn-secondary btn-sm auth-google-btn" id="btnAuthGoogle" title="Entrar com Google para sincronizar na nuvem">
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        <div class="utilities-menu-wrap" id="utilitiesMenuWrap">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm utilities-trigger-btn"
+            id="btnUtilitiesMenu"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="utilitiesMenuPopover"
+            title="Conta, backup e opções do portal"
+          >
+            <img id="utilitiesTriggerAvatar" class="utilities-trigger-avatar hidden" alt="" referrerpolicy="no-referrer" />
+            <span id="utilitiesTriggerInitial" class="utilities-trigger-initial hidden" aria-hidden="true"></span>
+            <svg id="utilitiesTriggerIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
-            <span id="btnAuthGoogleLabel">Entrar com Google</span>
+            <span class="utilities-trigger-label" id="utilitiesTriggerLabel">Mais</span>
+            <span class="utilities-reminder-dot hidden" id="utilitiesReminderDot" aria-hidden="true"></span>
+            <svg class="utilities-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
           </button>
-          <div class="auth-user-chip hidden" id="authUserChip">
-            <img id="authUserAvatar" class="auth-user-avatar hidden" alt="" referrerpolicy="no-referrer" />
-            <span id="authUserInitial" class="auth-user-initial" aria-hidden="true"></span>
-            <span id="authUserName" class="auth-user-name"></span>
-            <button type="button" class="btn btn-ghost btn-sm auth-signout-btn" id="btnAuthSignOut" title="Sair da conta Google (mantém os dados locais)">
-              Sair
-            </button>
+
+          <div class="utilities-popover hidden" id="utilitiesMenuPopover" role="menu" aria-label="Opções de conta e backup">
+            <div class="utilities-section">
+              <div class="utilities-section-title">Conta e Nuvem</div>
+              <div class="auth-controls" id="authControls">
+                <button type="button" class="btn btn-secondary btn-sm auth-google-btn" id="btnAuthGoogle" role="menuitem" title="Entrar com Google para sincronizar na nuvem">
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                  </svg>
+                  <span id="btnAuthGoogleLabel">Entrar com Google</span>
+                </button>
+                <div class="auth-user-chip hidden" id="authUserChip">
+                  <img id="authUserAvatar" class="auth-user-avatar hidden" alt="" referrerpolicy="no-referrer" />
+                  <span id="authUserInitial" class="auth-user-initial" aria-hidden="true"></span>
+                  <span id="authUserName" class="auth-user-name"></span>
+                  <button type="button" class="btn btn-ghost btn-sm auth-signout-btn" id="btnAuthSignOut" role="menuitem" title="Sair da conta Google (mantém os dados locais)">
+                    Sair
+                  </button>
+                </div>
+              </div>
+              <div class="utilities-backup-status">
+                <span class="utilities-backup-label">Backup local:</span>
+                <span class="backup-meta-sep hidden" id="backupMetaSep" aria-hidden="true">•</span>
+                <span id="lastBackupText" class="backup-meta-text" title="Nenhum backup JSON exportado ainda">Sem backup</span>
+              </div>
+            </div>
+
+            <div class="utilities-divider" role="separator"></div>
+
+            <div class="utilities-section">
+              <div class="utilities-section-title">Backup e Importação</div>
+              <button type="button" class="utilities-menu-item" id="btnExportPortal" role="menuitem" title="Exportar backup completo do portal em JSON">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="utilities-item-text">
+                  <strong>Exportar backup (.json)</strong>
+                  <span>Baixa cópia completa do portal</span>
+                </span>
+              </button>
+              <button type="button" class="utilities-menu-item" id="btnImportPortal" role="menuitem" title="Importar backup completo em JSON">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="utilities-item-text">
+                  <strong>Importar backup (.json)</strong>
+                  <span>Restaura ou mescla semestres</span>
+                </span>
+              </button>
+              <button type="button" class="utilities-menu-item legacy-item" id="btnImportLegacy" role="menuitem" title="Importar backup antigo da calculadora-medias.html">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                <span class="utilities-item-text">
+                  <strong>Calculadora antiga</strong>
+                  <span>Importar notas da versão legada</span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnExportPortal" title="Exportar backup completo do portal em JSON">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Exportar
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnImportPortal" title="Importar backup completo em JSON">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Importar
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm legacy-btn" id="btnImportLegacy" title="Importar backup antigo da calculadora-medias.html">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-          Calculadora antiga
-        </button>
+
         <input type="file" id="importPortalFileInput" accept=".json,application/json" class="hidden" />
         <input type="file" id="importLegacyFileInput" accept=".json,application/json" class="hidden" />
       </div>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="tabbar" aria-label="Navegação principal do portal">
-      <div class="tabbar-inner" role="tablist">
-        <button type="button" class="nav-tab active" role="tab" data-tab="semesters" aria-selected="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Semestres e Grade</span>
-          <span class="nav-badge tabular" id="badgeSemesters">0</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="calendar" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Calendário Semanal</span>
-          <span class="nav-badge alert hidden tabular" id="badgeConflicts">0</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="absences" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Controle de Faltas</span>
-          <span class="nav-badge alert hidden tabular" id="badgeAbsences">0</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="grades" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
-          <span>Calculadora de Médias</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="events" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Provas e Entregas</span>
-          <span class="nav-badge hidden tabular" id="badgeEvents">0</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="transport" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
-          <span>Transporte e Feriados</span>
-          <span class="nav-badge alert hidden tabular" id="badgeTransport">0</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="progress" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-          <span>Progresso do Curso</span>
-          <span class="nav-badge tabular" id="badgeProgress">0%</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" data-tab="news" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-          <span>UFRRJ e Editais</span>
-          <span class="nav-badge hidden tabular" id="badgeNews">0</span>
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="container" id="appRoot"></main>
+  <!-- Desktop Shell: Grouped Collapsible Sidebar + Main Workspace -->
+  <div class="app-shell" id="appShell">
+    <aside class="app-sidebar" id="appSidebar" aria-label="Navegação principal do portal">
+      <nav class="app-sidebar-nav" role="tablist" aria-orientation="vertical" aria-label="Seções do portal">
+        <div class="nav-group" data-nav-group="semester">
+          <div class="nav-group-label">Semestre Atual</div>
+          <button type="button" class="nav-tab active" role="tab" data-tab="semesters" data-subtab="current" aria-selected="true" title="Semestres e Grade">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            </span>
+            <span class="nav-tab-label">Semestres e Grade</span>
+            <span class="nav-badge tabular" id="badgeSemesters">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="calendar" aria-selected="false" title="Calendário Semanal">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+            <span class="nav-tab-label">Calendário Semanal</span>
+            <span class="nav-badge alert hidden tabular" id="badgeConflicts">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="absences" aria-selected="false" title="Controle de Faltas">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span class="nav-tab-label">Controle de Faltas</span>
+            <span class="nav-badge alert hidden tabular" id="badgeAbsences">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="grades" aria-selected="false" title="Calculadora de Médias">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+            </span>
+            <span class="nav-tab-label">Calculadora de Médias</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="events" aria-selected="false" title="Provas e Entregas">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="nav-tab-label">Provas e Entregas</span>
+            <span class="nav-badge hidden tabular" id="badgeEvents">0</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-nav-group="course">
+          <div class="nav-group-label">Curso</div>
+          <button type="button" class="nav-tab" role="tab" data-tab="progress" aria-selected="false" title="Progresso do Curso e Certificados">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
+            <span class="nav-tab-label">Progresso do Curso</span>
+            <span class="nav-badge tabular" id="badgeProgress">0%</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="semesters" data-subtab="planner" aria-selected="false" title="Planejador de Matrícula">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span class="nav-tab-label">Planejador de Matrícula</span>
+            <span class="nav-badge hidden tabular" id="badgePlanner">0</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-nav-group="campus">
+          <div class="nav-group-label">Campus</div>
+          <button type="button" class="nav-tab" role="tab" data-tab="transport" aria-selected="false" title="Transporte e Feriados">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+            </span>
+            <span class="nav-tab-label">Transporte e Feriados</span>
+            <span class="nav-badge alert hidden tabular" id="badgeTransport">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" data-tab="news" aria-selected="false" title="UFRRJ e Editais">
+            <span class="nav-tab-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+            </span>
+            <span class="nav-tab-label">UFRRJ e Editais</span>
+            <span class="nav-badge hidden tabular" id="badgeNews">0</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="app-main">
+      <div class="container" id="appRoot"></div>
+    </main>
+  </div>
+
+  <!-- Mobile Fixed Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação rápida mobile">
+    <button type="button" class="mobile-nav-item active" data-tab="semesters" data-subtab="current" aria-current="page">
+      <span class="mobile-nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      </span>
+      <span class="mobile-nav-label">Grade</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="calendar">
+      <span class="mobile-nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="mobile-nav-dot alert hidden" data-badge-mirror-dot="badgeConflicts"></span>
+      </span>
+      <span class="mobile-nav-label">Horários</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="absences">
+      <span class="mobile-nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="mobile-nav-badge alert hidden tabular" data-badge-mirror="badgeAbsences">0</span>
+      </span>
+      <span class="mobile-nav-label">Faltas</span>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="grades">
+      <span class="mobile-nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      </span>
+      <span class="mobile-nav-label">Médias</span>
+    </button>
+    <button type="button" class="mobile-nav-item" id="btnMobileNavMore" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileNavSheetBackdrop">
+      <span class="mobile-nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><circle cx="6.5" cy="17.5" r="3.5"/></svg>
+        <span class="mobile-nav-dot hidden" id="mobileMoreAlertDot"></span>
+      </span>
+      <span class="mobile-nav-label">Mais</span>
+    </button>
+  </nav>
+
+  <!-- Mobile Quick Navigation Sheet (Context-Grouped) -->
+  <div class="mobile-sheet-backdrop" id="mobileNavSheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="mobileNavSheetTitle" aria-hidden="true">
+    <div class="mobile-sheet" id="mobileNavSheet">
+      <div class="mobile-sheet-handle" aria-hidden="true"></div>
+      <div class="mobile-sheet-header">
+        <div>
+          <h3 id="mobileNavSheetTitle">Navegação do Portal</h3>
+          <p>Todas as ferramentas organizadas por contexto</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="btnCloseMobileNavSheet" aria-label="Fechar menu de navegação">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="mobile-sheet-body">
+        <div class="mobile-sheet-group">
+          <div class="mobile-sheet-group-title">Semestre Atual</div>
+          <div class="mobile-sheet-grid">
+            <button type="button" class="mobile-sheet-item" data-tab="semesters" data-subtab="current">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+              <span class="mobile-sheet-item-text">Semestres e Grade</span>
+              <span class="nav-badge tabular" data-badge-mirror="badgeSemesters">0</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="calendar">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <span class="mobile-sheet-item-text">Calendário Semanal</span>
+              <span class="nav-badge alert hidden tabular" data-badge-mirror="badgeConflicts">0</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="absences">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              <span class="mobile-sheet-item-text">Controle de Faltas</span>
+              <span class="nav-badge alert hidden tabular" data-badge-mirror="badgeAbsences">0</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="grades">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg></span>
+              <span class="mobile-sheet-item-text">Calculadora de Médias</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="events">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+              <span class="mobile-sheet-item-text">Provas e Entregas</span>
+              <span class="nav-badge hidden tabular" data-badge-mirror="badgeEvents">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mobile-sheet-group">
+          <div class="mobile-sheet-group-title">Curso</div>
+          <div class="mobile-sheet-grid">
+            <button type="button" class="mobile-sheet-item" data-tab="progress">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+              <span class="mobile-sheet-item-text">Progresso e Certificados</span>
+              <span class="nav-badge tabular" data-badge-mirror="badgeProgress">0%</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="semesters" data-subtab="planner">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+              <span class="mobile-sheet-item-text">Planejador de Matrícula</span>
+              <span class="nav-badge hidden tabular" data-badge-mirror="badgePlanner">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mobile-sheet-group">
+          <div class="mobile-sheet-group-title">Campus</div>
+          <div class="mobile-sheet-grid">
+            <button type="button" class="mobile-sheet-item" data-tab="transport">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></span>
+              <span class="mobile-sheet-item-text">Transporte e Feriados</span>
+              <span class="nav-badge alert hidden tabular" data-badge-mirror="badgeTransport">0</span>
+            </button>
+            <button type="button" class="mobile-sheet-item" data-tab="news">
+              <span class="mobile-sheet-item-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg></span>
+              <span class="mobile-sheet-item-text">UFRRJ e Editais</span>
+              <span class="nav-badge hidden tabular" data-badge-mirror="badgeNews">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Criar / Editar Semestre -->
   <div class="modal-backdrop" id="semesterModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="semesterModalTitle">

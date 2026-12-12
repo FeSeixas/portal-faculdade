@@ -4,7 +4,7 @@
 "use strict";
 
 const CACHE_PREFIX = "portal-faculdade-";
-const APP_CACHE = "portal-faculdade-v1";
+const APP_CACHE = "portal-faculdade-v2";
 const CDN_CACHE = "portal-faculdade-cdn-v1";
 const ACTIVE_CACHES = new Set([APP_CACHE, CDN_CACHE]);
 

@@ -410,11 +410,27 @@
     );
   }
 
+  function isProgressFiltersOpen() {
+    if (typeof ST.uiState.progressFiltersOpen === "boolean") {
+      return ST.uiState.progressFiltersOpen;
+    }
+    return !(typeof window !== "undefined" && window.innerWidth <= 780);
+  }
+
+  function countActiveProgressFilterGroups() {
+    let n = 0;
+    if (ST.uiState.progressFilterStatus && ST.uiState.progressFilterStatus !== "all") n++;
+    if (ST.uiState.progressFilterType && ST.uiState.progressFilterType !== "all") n++;
+    return n;
+  }
+
   function renderFilterToolbar(report, summaryHtml) {
     const curStatus = ST.uiState.progressFilterStatus || "all";
     const curType = ST.uiState.progressFilterType || "all";
     const curSearch = ST.uiState.progressSearch || "";
     const c = report.counts;
+    const filtersOpen = isProgressFiltersOpen();
+    const activeGroupsCount = countActiveProgressFilterGroups();
 
     const statusOptions = [
       { id: "all", label: "Todas", count: c.total },
@@ -432,17 +448,25 @@
     ];
 
     return (
-      '<section class="card progress-toolbar" aria-label="Filtros da grade curricular">' +
+      '<section class="card progress-toolbar' + (filtersOpen ? '' : ' filters-collapsed') + '" id="progressToolbarCard" aria-label="Filtros da grade curricular">' +
         '<div class="progress-search-row">' +
-          '<div class="progress-search-wrap">' +
-            '<svg class="progress-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-            '<input type="search" id="progressSearchInput" class="input progress-search-input" placeholder="Buscar por código ou nome da disciplina (ex: IB802, Nutrição, Pastagens)..." value="' + U.escapeHtml(curSearch) + '" autocomplete="off" />' +
-            '<button type="button" class="progress-search-clear' + (curSearch ? '' : ' hidden') + '" id="btnClearProgressSearch" aria-label="Limpar busca" title="Limpar busca">×</button>' +
+          '<div class="toolbar-search-controls">' +
+            '<div class="progress-search-wrap">' +
+              '<svg class="progress-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+              '<input type="search" id="progressSearchInput" class="input progress-search-input" placeholder="Buscar por código ou nome da disciplina (ex: IB802, Nutrição, Pastagens)..." value="' + U.escapeHtml(curSearch) + '" autocomplete="off" />' +
+              '<button type="button" class="progress-search-clear' + (curSearch ? '' : ' hidden') + '" id="btnClearProgressSearch" aria-label="Limpar busca" title="Limpar busca">×</button>' +
+            '</div>' +
+            '<button type="button" class="filter-collapse-btn' + (activeGroupsCount > 0 ? ' has-active' : '') + (filtersOpen ? '' : ' is-collapsed') + '" id="btnToggleProgressFilters" aria-expanded="' + (filtersOpen ? 'true' : 'false') + '" aria-controls="progressFiltersRow">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>' +
+              '<span>Filtros</span>' +
+              '<span class="filter-count-pill tabular' + (activeGroupsCount > 0 ? '' : ' hidden') + '" id="progressActiveFilterCount">' + activeGroupsCount + '</span>' +
+              '<svg class="collapsible-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+            '</button>' +
           '</div>' +
           '<div class="progress-toolbar-meta" id="progressFilterSummary">' + (summaryHtml || '') + '</div>' +
         '</div>' +
 
-        '<div class="progress-filters-row">' +
+        '<div class="progress-filters-row" id="progressFiltersRow">' +
           '<div class="progress-filter-group">' +
             '<span class="progress-filter-label">Status:</span>' +
             '<div class="filter-pills" role="group" aria-label="Filtrar por status">' +
@@ -790,6 +814,15 @@
     document.querySelectorAll("[data-quick-status]").forEach(btn => {
       btn.classList.toggle("is-selected", btn.getAttribute("data-quick-status") === (ST.uiState.progressFilterStatus || "all"));
     });
+
+    const activeCount = countActiveProgressFilterGroups();
+    const toggleBtn = document.getElementById("btnToggleProgressFilters");
+    const countPill = document.getElementById("progressActiveFilterCount");
+    if (toggleBtn) toggleBtn.classList.toggle("has-active", activeCount > 0);
+    if (countPill) {
+      countPill.textContent = String(activeCount);
+      countPill.classList.toggle("hidden", activeCount === 0);
+    }
   }
 
   function resetAllFilters() {
@@ -1044,6 +1077,18 @@
     const btnResetTop = document.getElementById("btnResetProgressFilters");
     if (btnResetTop) {
       btnResetTop.addEventListener("click", resetAllFilters);
+    }
+
+    const btnToggleFilters = document.getElementById("btnToggleProgressFilters");
+    if (btnToggleFilters) {
+      btnToggleFilters.addEventListener("click", () => {
+        const nextOpen = !isProgressFiltersOpen();
+        ST.uiState.progressFiltersOpen = nextOpen;
+        const toolbar = document.getElementById("progressToolbarCard");
+        if (toolbar) toolbar.classList.toggle("filters-collapsed", !nextOpen);
+        btnToggleFilters.classList.toggle("is-collapsed", !nextOpen);
+        btnToggleFilters.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      });
     }
 
     // Targets editor toggle (UI-only, no Firestore write)

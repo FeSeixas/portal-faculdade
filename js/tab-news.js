@@ -442,13 +442,47 @@
     return true;
   }
 
+  function isCompactViewport() {
+    return typeof window !== "undefined" && window.innerWidth <= 780;
+  }
+
+  function isNewsShortcutsOpen() {
+    if (typeof ST.uiState.newsShortcutsOpen === "boolean") {
+      return ST.uiState.newsShortcutsOpen;
+    }
+    return !isCompactViewport();
+  }
+
+  function isNewsFiltersOpen() {
+    if (typeof ST.uiState.newsFiltersOpen === "boolean") {
+      return ST.uiState.newsFiltersOpen;
+    }
+    return !isCompactViewport();
+  }
+
+  function countActiveNewsFilterGroups() {
+    let n = 0;
+    if (ST.uiState.newsFilterView && ST.uiState.newsFilterView !== "all") n++;
+    if (ST.uiState.newsFilterSource && ST.uiState.newsFilterSource !== "all") n++;
+    if (ST.uiState.newsFilterTag && ST.uiState.newsFilterTag !== "all") n++;
+    return n;
+  }
+
   function renderShortcutsStrip() {
+    const isOpen = isNewsShortcutsOpen();
     return (
-      '<section class="card news-shortcuts-card" aria-label="Atalhos oficiais da UFRRJ">' +
-        '<div class="news-shortcuts-head">' +
-          '<span class="kpi-label">Atalhos Oficiais UFRRJ</span>' +
-        '</div>' +
-        '<div class="news-shortcuts-grid">' +
+      '<section class="card news-shortcuts-card' + (isOpen ? '' : ' is-collapsed') + '" id="newsShortcutsCard" aria-label="Atalhos oficiais da UFRRJ">' +
+        '<button type="button" class="collapsible-card-head" id="btnToggleNewsShortcuts" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="newsShortcutsGrid">' +
+          '<span class="collapsible-card-head-left">' +
+            '<span class="kpi-label">Atalhos Oficiais UFRRJ</span>' +
+            '<span class="nav-badge tabular">' + OFFICIAL_SHORTCUTS.length + '</span>' +
+          '</span>' +
+          '<span class="collapsible-card-head-right">' +
+            '<span id="newsShortcutsToggleLabel">' + (isOpen ? 'Ocultar' : 'Mostrar') + '</span>' +
+            '<svg class="collapsible-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</span>' +
+        '</button>' +
+        '<div class="news-shortcuts-grid" id="newsShortcutsGrid">' +
           OFFICIAL_SHORTCUTS.map(link =>
             '<a class="news-shortcut-link" href="' + U.escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer">' +
               '<div class="news-shortcut-text">' +
@@ -533,18 +567,29 @@
       { id: "vigente", label: "Vigentes", count: vigenteCount }
     ];
 
+    const filtersOpen = isNewsFiltersOpen();
+    const activeGroupsCount = countActiveNewsFilterGroups();
+
     return (
-      '<section class="card news-toolbar" aria-label="Filtros de notícias e editais">' +
+      '<section class="card news-toolbar' + (filtersOpen ? '' : ' filters-collapsed') + '" id="newsToolbarCard" aria-label="Filtros de notícias e editais">' +
         '<div class="progress-search-row">' +
-          '<div class="progress-search-wrap">' +
-            '<svg class="progress-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-            '<input type="search" id="newsSearchInput" class="input progress-search-input" placeholder="Buscar por PIBIC, auxílio transporte, BIEXT, monitoria, zootecnia, edital..." value="' + U.escapeHtml(curSearch) + '" autocomplete="off" />' +
-            '<button type="button" class="progress-search-clear' + (curSearch ? '' : ' hidden') + '" id="btnClearNewsSearch" aria-label="Limpar busca" title="Limpar busca">×</button>' +
+          '<div class="toolbar-search-controls">' +
+            '<div class="progress-search-wrap">' +
+              '<svg class="progress-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+              '<input type="search" id="newsSearchInput" class="input progress-search-input" placeholder="Buscar por PIBIC, auxílio transporte, BIEXT, monitoria, zootecnia, edital..." value="' + U.escapeHtml(curSearch) + '" autocomplete="off" />' +
+              '<button type="button" class="progress-search-clear' + (curSearch ? '' : ' hidden') + '" id="btnClearNewsSearch" aria-label="Limpar busca" title="Limpar busca">×</button>' +
+            '</div>' +
+            '<button type="button" class="filter-collapse-btn' + (activeGroupsCount > 0 ? ' has-active' : '') + (filtersOpen ? '' : ' is-collapsed') + '" id="btnToggleNewsFilters" aria-expanded="' + (filtersOpen ? 'true' : 'false') + '" aria-controls="newsFilterRows">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>' +
+              '<span>Filtros</span>' +
+              '<span class="filter-count-pill tabular' + (activeGroupsCount > 0 ? '' : ' hidden') + '" id="newsActiveFilterCount">' + activeGroupsCount + '</span>' +
+              '<svg class="collapsible-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+            '</button>' +
           '</div>' +
           '<div class="progress-toolbar-meta" id="newsFilterSummary">' + (summaryHtml || '') + '</div>' +
         '</div>' +
 
-        '<div class="news-filter-rows">' +
+        '<div class="news-filter-rows" id="newsFilterRows">' +
           '<div class="progress-filter-group">' +
             '<span class="progress-filter-label">Exibir:</span>' +
             '<div class="filter-pills" role="group" aria-label="Filtrar por leitura e status">' +
@@ -836,6 +881,15 @@
     document.querySelectorAll("[data-news-tag]").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-news-tag") === (ST.uiState.newsFilterTag || "all"));
     });
+
+    const activeCount = countActiveNewsFilterGroups();
+    const toggleBtn = document.getElementById("btnToggleNewsFilters");
+    const countPill = document.getElementById("newsActiveFilterCount");
+    if (toggleBtn) toggleBtn.classList.toggle("has-active", activeCount > 0);
+    if (countPill) {
+      countPill.textContent = String(activeCount);
+      countPill.classList.toggle("hidden", activeCount === 0);
+    }
   }
 
   function resetAllFilters() {
@@ -947,6 +1001,31 @@
     const btnResetTop = document.getElementById("btnResetNewsFilters");
     if (btnResetTop) {
       btnResetTop.addEventListener("click", resetAllFilters);
+    }
+
+    const btnToggleShortcuts = document.getElementById("btnToggleNewsShortcuts");
+    if (btnToggleShortcuts) {
+      btnToggleShortcuts.addEventListener("click", () => {
+        const nextOpen = !isNewsShortcutsOpen();
+        ST.uiState.newsShortcutsOpen = nextOpen;
+        const card = document.getElementById("newsShortcutsCard");
+        const lbl = document.getElementById("newsShortcutsToggleLabel");
+        if (card) card.classList.toggle("is-collapsed", !nextOpen);
+        if (lbl) lbl.textContent = nextOpen ? "Ocultar" : "Mostrar";
+        btnToggleShortcuts.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      });
+    }
+
+    const btnToggleFilters = document.getElementById("btnToggleNewsFilters");
+    if (btnToggleFilters) {
+      btnToggleFilters.addEventListener("click", () => {
+        const nextOpen = !isNewsFiltersOpen();
+        ST.uiState.newsFiltersOpen = nextOpen;
+        const toolbar = document.getElementById("newsToolbarCard");
+        if (toolbar) toolbar.classList.toggle("filters-collapsed", !nextOpen);
+        btnToggleFilters.classList.toggle("is-collapsed", !nextOpen);
+        btnToggleFilters.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      });
     }
 
     const searchInput = document.getElementById("newsSearchInput");

@@ -1408,6 +1408,7 @@
         const nextMode = btn.getAttribute("data-semesters-subtab") === "planner" ? "planner" : "current";
         if (ST.uiState.semestersSubTab !== nextMode) {
           ST.uiState.semestersSubTab = nextMode;
+          window.PortalApp.renderTopbar();
           window.PortalApp.renderActiveTab();
         }
       });

@@ -7,12 +7,156 @@
   const Storage = App.Storage;
   const Calc = App.Calc;
 
-  function setActiveTab(tabName) {
+  const SIDEBAR_COLLAPSED_KEY = "portal_faculdade_sidebar_collapsed_v1";
+
+  function closeUtilitiesMenu() {
+    const popover = document.getElementById("utilitiesMenuPopover");
+    const trigger = document.getElementById("btnUtilitiesMenu");
+    if (popover) popover.classList.add("hidden");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleUtilitiesMenu(forceOpen) {
+    const popover = document.getElementById("utilitiesMenuPopover");
+    const trigger = document.getElementById("btnUtilitiesMenu");
+    if (!popover || !trigger) return;
+    const isCurrentlyOpen = !popover.classList.contains("hidden");
+    const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !isCurrentlyOpen;
+    popover.classList.toggle("hidden", !shouldOpen);
+    trigger.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+  }
+
+  function closeMobileNavSheet() {
+    const backdrop = document.getElementById("mobileNavSheetBackdrop");
+    const btnMore = document.getElementById("btnMobileNavMore");
+    if (backdrop) {
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+    if (btnMore) btnMore.setAttribute("aria-expanded", "false");
+  }
+
+  function openMobileNavSheet() {
+    closeUtilitiesMenu();
+    const backdrop = document.getElementById("mobileNavSheetBackdrop");
+    const btnMore = document.getElementById("btnMobileNavMore");
+    if (backdrop) {
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+    }
+    if (btnMore) btnMore.setAttribute("aria-expanded", "true");
+  }
+
+  function applySidebarCollapsed(collapsed, persist) {
+    const isCollapsed = Boolean(collapsed);
+    document.body.classList.toggle("sidebar-collapsed", isCollapsed);
+    const btn = document.getElementById("btnToggleSidebar");
+    if (btn) {
+      btn.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+      btn.title = isCollapsed ? "Expandir menu lateral" : "Recolher menu lateral";
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, isCollapsed ? "1" : "0");
+      } catch (err) {
+        // Ignore storage errors for UI preference
+      }
+    }
+  }
+
+  function restoreSidebarPreference() {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      if (saved === "1") {
+        applySidebarCollapsed(true, false);
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
+  }
+
+  function setActiveTab(tabName, options) {
     const valid = ["semesters", "calendar", "absences", "grades", "events", "transport", "progress", "news"];
     if (!valid.includes(tabName)) return;
+    if (tabName === "semesters" && options && (options.subTab === "planner" || options.subTab === "current")) {
+      ST.uiState.semestersSubTab = options.subTab;
+    }
     ST.state.activeTab = tabName;
+    closeMobileNavSheet();
+    closeUtilitiesMenu();
     Storage.saveLocalUiPreferences();
     renderAll();
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function openEnrollmentPlanner() {
+    setActiveTab("semesters", { subTab: "planner" });
+  }
+
+  function isNavButtonActive(btn) {
+    if (!btn) return false;
+    const btnTab = btn.getAttribute("data-tab");
+    const btnSubTab = btn.getAttribute("data-subtab");
+    if (btnTab === "semesters") {
+      if (btnSubTab === "planner") {
+        return ST.state.activeTab === "semesters" && ST.uiState.semestersSubTab === "planner";
+      }
+      return ST.state.activeTab === "semesters" && ST.uiState.semestersSubTab !== "planner";
+    }
+    return btnTab === ST.state.activeTab;
+  }
+
+  function syncMirroredNavBadges() {
+    document.querySelectorAll("[data-badge-mirror]").forEach(mirror => {
+      const srcId = mirror.getAttribute("data-badge-mirror");
+      const src = srcId ? document.getElementById(srcId) : null;
+      if (!src) return;
+      mirror.textContent = src.textContent;
+      mirror.classList.toggle("hidden", src.classList.contains("hidden"));
+      mirror.classList.toggle("alert", src.classList.contains("alert"));
+    });
+
+    document.querySelectorAll("[data-badge-mirror-dot]").forEach(dot => {
+      const srcId = dot.getAttribute("data-badge-mirror-dot");
+      const src = srcId ? document.getElementById(srcId) : null;
+      if (!src) return;
+      dot.classList.toggle("hidden", src.classList.contains("hidden"));
+      dot.classList.toggle("alert", src.classList.contains("alert"));
+    });
+
+    const moreDot = document.getElementById("mobileMoreAlertDot");
+    if (moreDot) {
+      const badgeEvents = document.getElementById("badgeEvents");
+      const badgeTransport = document.getElementById("badgeTransport");
+      const badgePlanner = document.getElementById("badgePlanner");
+      const badgeNews = document.getElementById("badgeNews");
+
+      const hasUrgent = Boolean(
+        (badgeEvents && !badgeEvents.classList.contains("hidden") && badgeEvents.classList.contains("alert")) ||
+        (badgeTransport && !badgeTransport.classList.contains("hidden")) ||
+        (badgePlanner && !badgePlanner.classList.contains("hidden") && badgePlanner.classList.contains("alert"))
+      );
+      const hasInfo = Boolean(
+        (badgeNews && !badgeNews.classList.contains("hidden")) ||
+        (badgeEvents && !badgeEvents.classList.contains("hidden"))
+      );
+
+      moreDot.classList.toggle("hidden", !hasUrgent && !hasInfo);
+      moreDot.classList.toggle("alert", hasUrgent);
+    }
+
+    const btnMore = document.getElementById("btnMobileNavMore");
+    if (btnMore) {
+      const inMoreMenu =
+        ST.state.activeTab === "events" ||
+        ST.state.activeTab === "progress" ||
+        ST.state.activeTab === "transport" ||
+        ST.state.activeTab === "news" ||
+        (ST.state.activeTab === "semesters" && ST.uiState.semestersSubTab === "planner");
+      btnMore.classList.toggle("active", inMoreMenu);
+    }
   }
 
   const BACKUP_REMINDER_DAYS = 30;
@@ -36,6 +180,11 @@
         : "Exportar backup completo do portal em JSON (nenhum backup local exportado ainda)";
     }
 
+    const reminderDot = document.getElementById("utilitiesReminderDot");
+    if (reminderDot) {
+      reminderDot.classList.toggle("hidden", !isStale);
+    }
+
     if (!lastBackupEl) return;
 
     const isCloudSynced = Boolean(
@@ -45,23 +194,28 @@
 
     if (isCloudSynced || isOfflineMode) {
       if (isStale) {
-        lastBackupEl.textContent = "Backup local há " + daysSinceBackup + "d";
+        lastBackupEl.textContent = "Backup há " + daysSinceBackup + "d";
         lastBackupEl.title = "Último backup JSON exportado em " + fullTs + " (há mais de 30 dias). Recomendado exportar uma cópia local.";
         lastBackupEl.classList.remove("has-backup");
         lastBackupEl.classList.add("is-reminder");
-        lastBackupEl.classList.remove("hidden");
-        if (sepEl) sepEl.classList.remove("hidden");
+      } else if (hasBackup) {
+        lastBackupEl.textContent = shortTs;
+        lastBackupEl.title = "Último backup JSON exportado em " + fullTs;
+        lastBackupEl.classList.add("has-backup");
+        lastBackupEl.classList.remove("is-reminder");
       } else {
-        lastBackupEl.classList.add("hidden");
+        lastBackupEl.textContent = "Sem backup JSON";
+        lastBackupEl.title = "Nenhum backup JSON exportado ainda";
         lastBackupEl.classList.remove("has-backup", "is-reminder");
-        if (sepEl) sepEl.classList.add("hidden");
       }
+      lastBackupEl.classList.remove("hidden");
+      if (sepEl) sepEl.classList.add("hidden");
       return;
     }
 
     // Modo local (sem login na nuvem) ou sem sincronização ativa
     lastBackupEl.classList.remove("hidden");
-    if (sepEl) sepEl.classList.remove("hidden");
+    if (sepEl) sepEl.classList.add("hidden");
 
     if (isStale) {
       lastBackupEl.textContent = "Backup há " + daysSinceBackup + "d";
@@ -92,6 +246,10 @@
     const nameEl = document.getElementById("authUserName");
     const btnSignOut = document.getElementById("btnAuthSignOut");
     const syncWrap = document.getElementById("syncStatusWrap");
+    const trigAvatar = document.getElementById("utilitiesTriggerAvatar");
+    const trigInitial = document.getElementById("utilitiesTriggerInitial");
+    const trigIcon = document.getElementById("utilitiesTriggerIcon");
+    const trigLabel = document.getElementById("utilitiesTriggerLabel");
 
     if (syncWrap) {
       syncWrap.classList.toggle("is-retryable", info.syncStatus === "error" || Boolean(info.hasConflictPending));
@@ -115,6 +273,8 @@
 
       if (nameEl) nameEl.textContent = firstName;
       if (initialEl) initialEl.textContent = initial;
+      if (trigLabel) trigLabel.textContent = firstName;
+      if (trigInitial) trigInitial.textContent = initial;
 
       if (avatarEl && initialEl) {
         const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -124,10 +284,24 @@
           }
           avatarEl.classList.remove("hidden");
           initialEl.classList.add("hidden");
+          if (trigAvatar && trigInitial && trigIcon) {
+            if (trigAvatar.getAttribute("src") !== info.user.photoURL) {
+              trigAvatar.src = info.user.photoURL;
+            }
+            trigAvatar.classList.remove("hidden");
+            trigInitial.classList.add("hidden");
+            trigIcon.classList.add("hidden");
+          }
         } else {
           avatarEl.removeAttribute("src");
           avatarEl.classList.add("hidden");
           initialEl.classList.remove("hidden");
+          if (trigAvatar && trigInitial && trigIcon) {
+            trigAvatar.removeAttribute("src");
+            trigAvatar.classList.add("hidden");
+            trigInitial.classList.remove("hidden");
+            trigIcon.classList.add("hidden");
+          }
         }
       }
 
@@ -144,6 +318,13 @@
       if (btnGoogleLabel) {
         btnGoogleLabel.textContent = info.authBusy ? "Entrando..." : "Entrar com Google";
       }
+      if (trigAvatar) {
+        trigAvatar.removeAttribute("src");
+        trigAvatar.classList.add("hidden");
+      }
+      if (trigInitial) trigInitial.classList.add("hidden");
+      if (trigIcon) trigIcon.classList.remove("hidden");
+      if (trigLabel) trigLabel.textContent = "Mais";
     }
 
     renderBackupHeaderMeta(info);
@@ -163,11 +344,16 @@
       ).join("");
     }
 
-    // Update tab bar active states & badges
-    document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
-      const isAct = btn.getAttribute("data-tab") === ST.state.activeTab;
+    // Update sidebar, mobile bottom nav & mobile sheet active states
+    document.querySelectorAll(".nav-tab[data-tab], .mobile-nav-item[data-tab], .mobile-sheet-item[data-tab]").forEach(btn => {
+      const isAct = isNavButtonActive(btn);
       btn.classList.toggle("active", isAct);
-      btn.setAttribute("aria-selected", isAct ? "true" : "false");
+      if (btn.getAttribute("role") === "tab") {
+        btn.setAttribute("aria-selected", isAct ? "true" : "false");
+      } else {
+        if (isAct) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+      }
     });
 
     const activeSem = (renderCtx && renderCtx.activeSem !== undefined) ? renderCtx.activeSem : Storage.getActiveSemester();
@@ -239,6 +425,24 @@
       badgeProgress.textContent = Math.round(cpReport.hours.overallPercent) + "%";
     }
 
+    const badgePlanner = document.getElementById("badgePlanner");
+    if (badgePlanner) {
+      const planner = ST.state.enrollmentPlanner;
+      const draftItems = planner && Array.isArray(planner.items) ? planner.items : [];
+      if (draftItems.length > 0) {
+        const analysis = typeof Calc.analyzeEnrollmentPlanner === "function"
+          ? Calc.analyzeEnrollmentPlanner(planner, ST.state.transport)
+          : { conflictCount: 0 };
+        badgePlanner.textContent = String(draftItems.length);
+        badgePlanner.classList.toggle("alert", Boolean(analysis && analysis.conflictCount > 0));
+        badgePlanner.classList.remove("hidden");
+      } else {
+        badgePlanner.textContent = "0";
+        badgePlanner.classList.remove("alert");
+        badgePlanner.classList.add("hidden");
+      }
+    }
+
     const badgeNews = document.getElementById("badgeNews");
     if (badgeNews && App.TabNews && typeof App.TabNews.getUnreadCount === "function") {
       const unread = App.TabNews.getUnreadCount();
@@ -250,6 +454,7 @@
       }
     }
 
+    syncMirroredNavBadges();
     renderBackupHeaderMeta();
   }
 
@@ -838,11 +1043,58 @@
     registerWebManifestIfHttp();
     registerServiceWorker();
     Storage.loadState();
+    restoreSidebarPreference();
 
-    // Global tab buttons
-    document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
+    // Desktop collapsible sidebar toggle
+    const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+    if (btnToggleSidebar) {
+      btnToggleSidebar.addEventListener("click", () => {
+        applySidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"), true);
+      });
+    }
+
+    // Compact utilities & account menu popover
+    const btnUtilitiesMenu = document.getElementById("btnUtilitiesMenu");
+    const utilitiesMenuWrap = document.getElementById("utilitiesMenuWrap");
+    if (btnUtilitiesMenu) {
+      btnUtilitiesMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeMobileNavSheet();
+        toggleUtilitiesMenu();
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (utilitiesMenuWrap && !utilitiesMenuWrap.contains(e.target)) {
+        closeUtilitiesMenu();
+      }
+    });
+
+    // Mobile quick navigation sheet
+    const btnMobileNavMore = document.getElementById("btnMobileNavMore");
+    const mobileNavSheetBackdrop = document.getElementById("mobileNavSheetBackdrop");
+    const btnCloseMobileNavSheet = document.getElementById("btnCloseMobileNavSheet");
+    if (btnMobileNavMore) {
+      btnMobileNavMore.addEventListener("click", () => {
+        const isOpen = mobileNavSheetBackdrop && mobileNavSheetBackdrop.classList.contains("open");
+        if (isOpen) closeMobileNavSheet();
+        else openMobileNavSheet();
+      });
+    }
+    if (btnCloseMobileNavSheet) {
+      btnCloseMobileNavSheet.addEventListener("click", closeMobileNavSheet);
+    }
+    if (mobileNavSheetBackdrop) {
+      mobileNavSheetBackdrop.addEventListener("click", (e) => {
+        if (e.target === mobileNavSheetBackdrop) closeMobileNavSheet();
+      });
+    }
+
+    // Global navigation buttons (desktop sidebar, mobile bottom nav & mobile sheet)
+    document.querySelectorAll(".nav-tab[data-tab], .mobile-nav-item[data-tab], .mobile-sheet-item[data-tab]").forEach(btn => {
       btn.addEventListener("click", () => {
-        setActiveTab(btn.getAttribute("data-tab"));
+        const tab = btn.getAttribute("data-tab");
+        const subTab = btn.getAttribute("data-subtab");
+        setActiveTab(tab, subTab ? { subTab } : undefined);
       });
     });
 
@@ -858,17 +1110,26 @@
       }
     });
 
-    // Backup buttons
-    document.getElementById("btnExportPortal").addEventListener("click", () => Storage.exportPortalJson());
+    // Backup buttons (inside compact utilities menu)
+    document.getElementById("btnExportPortal").addEventListener("click", () => {
+      closeUtilitiesMenu();
+      Storage.exportPortalJson();
+    });
 
     // Firebase Auth & Sync header controls
     const btnAuthGoogle = document.getElementById("btnAuthGoogle");
     if (btnAuthGoogle) {
-      btnAuthGoogle.addEventListener("click", () => Storage.signInWithGoogle());
+      btnAuthGoogle.addEventListener("click", () => {
+        closeUtilitiesMenu();
+        Storage.signInWithGoogle();
+      });
     }
     const btnAuthSignOut = document.getElementById("btnAuthSignOut");
     if (btnAuthSignOut) {
-      btnAuthSignOut.addEventListener("click", () => Storage.signOutGoogle());
+      btnAuthSignOut.addEventListener("click", () => {
+        closeUtilitiesMenu();
+        Storage.signOutGoogle();
+      });
     }
     const avatarEl = document.getElementById("authUserAvatar");
     const initialEl = document.getElementById("authUserInitial");
@@ -876,6 +1137,14 @@
       avatarEl.addEventListener("error", () => {
         avatarEl.classList.add("hidden");
         initialEl.classList.remove("hidden");
+      });
+    }
+    const trigAvatarEl = document.getElementById("utilitiesTriggerAvatar");
+    const trigInitialEl = document.getElementById("utilitiesTriggerInitial");
+    if (trigAvatarEl && trigInitialEl) {
+      trigAvatarEl.addEventListener("error", () => {
+        trigAvatarEl.classList.add("hidden");
+        trigInitialEl.classList.remove("hidden");
       });
     }
     const syncWrap = document.getElementById("syncStatusWrap");
@@ -891,6 +1160,7 @@
     }
 
     document.getElementById("btnImportPortal").addEventListener("click", () => {
+      closeUtilitiesMenu();
       const input = document.getElementById("importPortalFileInput");
       input.value = "";
       input.click();
@@ -899,7 +1169,10 @@
       if (e.target.files && e.target.files[0]) handlePortalImportFile(e.target.files[0]);
     });
 
-    document.getElementById("btnImportLegacy").addEventListener("click", openLegacyImportDialog);
+    document.getElementById("btnImportLegacy").addEventListener("click", () => {
+      closeUtilitiesMenu();
+      openLegacyImportDialog();
+    });
     document.getElementById("importLegacyFileInput").addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) handleLegacyImportFile(e.target.files[0]);
     });
@@ -914,6 +1187,16 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (e.defaultPrevented) return;
+        const utilPop = document.getElementById("utilitiesMenuPopover");
+        if (utilPop && !utilPop.classList.contains("hidden")) {
+          closeUtilitiesMenu();
+          return;
+        }
+        const sheet = document.getElementById("mobileNavSheetBackdrop");
+        if (sheet && sheet.classList.contains("open")) {
+          closeMobileNavSheet();
+          return;
+        }
         U.closeTopModal();
       }
     });
@@ -941,6 +1224,7 @@
   }
 
   App.setActiveTab = setActiveTab;
+  App.openEnrollmentPlanner = openEnrollmentPlanner;
   App.renderAll = renderAll;
   App.renderTopbar = renderTopbar;
   App.renderActiveTab = renderActiveTab;
