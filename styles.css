@@ -98,6 +98,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
   background: rgba(9, 13, 22, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -107,7 +108,7 @@ button {
 .topbar-inner {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 12px calc(20px + env(safe-area-inset-right, 0px)) 12px calc(20px + env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -387,7 +388,7 @@ button {
 .tabbar-inner {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 0 calc(12px + env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -565,7 +566,7 @@ select:focus-visible {
 .container {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 22px 20px 60px;
+  padding: 22px calc(20px + env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
 }
 
 .stack-lg {
@@ -2599,14 +2600,14 @@ select:focus-visible {
 /* Toasts */
 .toast-container {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   z-index: 200;
   display: flex;
   flex-direction: column;
   gap: 8px;
   pointer-events: none;
-  max-width: calc(100vw - 36px);
+  max-width: calc(100vw - 36px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
 }
 
 .toast {
@@ -2623,6 +2624,51 @@ select:focus-visible {
   align-items: center;
   gap: 9px;
   animation: toastIn 180ms ease;
+}
+
+.toast.toast-actionable {
+  pointer-events: auto;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toast-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.toast-action-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: #e0e7ff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.toast-action-btn:hover {
+  background: rgba(99, 102, 241, 0.28);
+  border-color: rgba(129, 140, 248, 0.65);
+}
+
+.toast-dismiss-btn {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.toast-dismiss-btn:hover {
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.14);
 }
 
 .toast.success { border-color: var(--green-border); }
@@ -6370,11 +6416,11 @@ select:focus-visible {
 
 @media (max-width: 680px) {
   .topbar-inner {
-    padding: 10px 14px;
+    padding: 10px calc(14px + env(safe-area-inset-right, 0px)) 10px calc(14px + env(safe-area-inset-left, 0px));
   }
 
   .tabbar-inner {
-    padding: 0 10px;
+    padding: 0 calc(10px + env(safe-area-inset-right, 0px)) 0 calc(10px + env(safe-area-inset-left, 0px));
   }
 
   .nav-tab {
@@ -6383,7 +6429,7 @@ select:focus-visible {
   }
 
   .container {
-    padding: 14px 12px 48px;
+    padding: 14px calc(12px + env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .card {
@@ -6757,5 +6803,18 @@ select:focus-visible {
 
   .absence-stat-box .sub {
     font-size: 0.68rem;
+  }
+}
+
+/* iOS / PWA Standalone Safe-Area & Native Polish */
+@media (display-mode: standalone) {
+  html, body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .modal-backdrop {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }

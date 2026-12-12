@@ -41,8 +41,9 @@
     const isCloudSynced = Boolean(
       info && info.user && (info.syncStatus === "synced" || info.syncStatus === "syncing")
     );
+    const isOfflineMode = Boolean(info && info.syncStatus === "offline");
 
-    if (isCloudSynced) {
+    if (isCloudSynced || isOfflineMode) {
       if (isStale) {
         lastBackupEl.textContent = "Backup local há " + daysSinceBackup + "d";
         lastBackupEl.title = "Último backup JSON exportado em " + fullTs + " (há mais de 30 dias). Recomendado exportar uma cópia local.";
@@ -116,7 +117,8 @@
       if (initialEl) initialEl.textContent = initial;
 
       if (avatarEl && initialEl) {
-        if (info.user.photoURL) {
+        const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (info.user.photoURL && !isOfflineNow) {
           if (avatarEl.getAttribute("src") !== info.user.photoURL) {
             avatarEl.src = info.user.photoURL;
           }
@@ -727,8 +729,114 @@
     }
   }
 
+  let swUpdateReloading = false;
+  let swUserRequestedUpdate = false;
+
+  function showServiceWorkerUpdateToast(waitingWorker) {
+    if (!waitingWorker) return;
+    const container = document.getElementById("toastContainer");
+    if (!container) return;
+    if (document.getElementById("swUpdateToast")) return;
+
+    const el = document.createElement("div");
+    el.id = "swUpdateToast";
+    el.className = "toast info toast-actionable";
+    el.setAttribute("role", "status");
+    el.innerHTML =
+      '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+        '<span style="width:8px;height:8px;border-radius:50%;background:#818cf8;flex-shrink:0;"></span>' +
+        '<span>Nova versão do portal disponível</span>' +
+      '</div>' +
+      '<div class="toast-action-group">' +
+        '<button type="button" class="toast-action-btn" id="btnApplySwUpdate">Atualizar</button>' +
+        '<button type="button" class="toast-dismiss-btn" id="btnDismissSwUpdate" aria-label="Fechar aviso">×</button>' +
+      '</div>';
+
+    container.appendChild(el);
+
+    const btnApply = el.querySelector("#btnApplySwUpdate");
+    const btnDismiss = el.querySelector("#btnDismissSwUpdate");
+
+    if (btnApply) {
+      btnApply.addEventListener("click", () => {
+        swUserRequestedUpdate = true;
+        btnApply.disabled = true;
+        btnApply.textContent = "Atualizando...";
+        try {
+          waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        } catch (err) {
+          window.location.reload();
+        }
+      });
+    }
+
+    if (btnDismiss) {
+      btnDismiss.addEventListener("click", () => {
+        el.remove();
+      });
+    }
+  }
+
+  function registerServiceWorker() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (!window.location) return;
+    const isSecureOrigin =
+      window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if (!isSecureOrigin) return;
+
+    const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (swUpdateReloading) return;
+      if (swUserRequestedUpdate) {
+        swUpdateReloading = true;
+        window.location.reload();
+        return;
+      }
+      if (hadControllerAtBoot) {
+        U.showToast("Portal atualizado para a versão mais recente.", "info");
+      }
+    });
+
+    const doRegister = () => {
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then((registration) => {
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            showServiceWorkerUpdateToast(registration.waiting);
+          }
+
+          registration.addEventListener("updatefound", () => {
+            const installing = registration.installing;
+            if (!installing) return;
+            installing.addEventListener("statechange", () => {
+              if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                showServiceWorkerUpdateToast(installing);
+              }
+            });
+          });
+
+          window.addEventListener("online", () => {
+            registration.update().catch(() => {});
+          });
+        })
+        .catch(() => {
+          // Falha silenciosa (ex.: navegação privada restrita) — o app segue funcionando normalmente
+        });
+    };
+
+    if (document.readyState === "complete") {
+      doRegister();
+    } else {
+      window.addEventListener("load", doRegister, { once: true });
+    }
+  }
+
   function init() {
     registerWebManifestIfHttp();
+    registerServiceWorker();
     Storage.loadState();
 
     // Global tab buttons

@@ -196,6 +196,24 @@
     }
   }
 
+  function getFeedSavedTimestampLabel(meta) {
+    if (!meta) return "";
+    const ts = meta.generatedAt || meta.generatedAtUtc;
+    if (!ts) return "";
+    return U.formatTimestampBr(ts, true) || "";
+  }
+
+  function buildOfflineFeedMessage(meta) {
+    const savedAt = getFeedSavedTimestampLabel(meta);
+    return savedAt
+      ? ("Sem internet — exibindo último feed salvo em " + savedAt + ".")
+      : "Sem internet — exibindo último feed salvo.";
+  }
+
+  function isBrowserOffline() {
+    return typeof navigator !== "undefined" && navigator.onLine === false;
+  }
+
   async function loadFeed(opts) {
     const options = opts || {};
     const force = Boolean(options.force);
@@ -208,7 +226,41 @@
       return feedStore.inFlightPromise;
     }
 
-    feedStore.status = "loading";
+    const offlineNow = isBrowserOffline();
+
+    // Quando offline e o usuário clica em "Recarregar feed", preserva a lista já carregada (ou o cache local) sem apagar a tela
+    if (offlineNow && force) {
+      if (feedStore.items.length > 0) {
+        const offlineMsg = buildOfflineFeedMessage(feedStore.meta);
+        feedStore.status = "ready";
+        feedStore.fromCache = true;
+        feedStore.errorMessage = offlineMsg;
+        refreshAppAfterFeedChange();
+        if (showToastOnDone) {
+          U.showToast(offlineMsg, "info");
+        }
+        return false;
+      }
+      const cachedLocal = readFeedCache();
+      if (cachedLocal && cachedLocal.items.length > 0) {
+        const offlineMsg = buildOfflineFeedMessage(cachedLocal.meta);
+        feedStore.items = cachedLocal.items;
+        feedStore.meta = cachedLocal.meta;
+        feedStore.status = "ready";
+        feedStore.fromCache = true;
+        feedStore.errorMessage = offlineMsg;
+        refreshAppAfterFeedChange();
+        if (showToastOnDone) {
+          U.showToast(offlineMsg, "info");
+        }
+        return false;
+      }
+    }
+
+    const hadExistingItems = feedStore.items.length > 0;
+    if (!hadExistingItems) {
+      feedStore.status = "loading";
+    }
     feedStore.errorMessage = "";
     if (ST.state.activeTab === "news") {
       refreshAppAfterFeedChange();
@@ -224,45 +276,63 @@
         if (!res.ok) {
           throw new Error("HTTP " + res.status);
         }
+        const fromSwOfflineCache = Boolean(
+          res.headers && res.headers.get("X-Portal-Cache") === "offline-fallback"
+        );
         const rawJson = await res.json();
         const sanitized = sanitizeFeedPayload(rawJson);
         if (!sanitized) {
           throw new Error("Formato de feed inválido.");
         }
 
+        const isOfflineFallback = fromSwOfflineCache || isBrowserOffline();
         feedStore.items = sanitized.items;
         feedStore.meta = sanitized.meta;
         feedStore.status = "ready";
-        feedStore.fromCache = false;
-        feedStore.errorMessage = "";
+        feedStore.fromCache = isOfflineFallback;
+        feedStore.errorMessage = isOfflineFallback ? buildOfflineFeedMessage(sanitized.meta) : "";
         saveFeedCache(rawJson);
         refreshAppAfterFeedChange();
 
         if (showToastOnDone) {
-          U.showToast("Feed UFRRJ atualizado (" + sanitized.items.length + " itens).", "success");
+          if (isOfflineFallback) {
+            U.showToast(feedStore.errorMessage, "info");
+          } else {
+            U.showToast("Feed UFRRJ atualizado (" + sanitized.items.length + " itens).", "success");
+          }
         }
-        return true;
+        return !isOfflineFallback;
       } catch (err) {
         const cached = readFeedCache();
+        const fallbackData = (cached && cached.items.length > 0)
+          ? cached
+          : (feedStore.items.length > 0 ? { items: feedStore.items, meta: feedStore.meta } : null);
         const isFileProtocol = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
-        const reason = isFileProtocol
-          ? "O navegador bloqueia leitura de JSON local via file://. Abra pelo GitHub Pages (HTTPS) ou servidor local HTTP."
-          : (typeof navigator !== "undefined" && navigator.onLine === false
-            ? "Você está offline no momento."
-            : "Não foi possível carregar data/ufrrj-news.json agora.");
+        const currentlyOffline = isBrowserOffline();
 
-        if (cached && cached.items.length > 0) {
-          feedStore.items = cached.items;
-          feedStore.meta = cached.meta;
+        if (fallbackData && fallbackData.items.length > 0) {
+          const fallbackMsg = currentlyOffline
+            ? buildOfflineFeedMessage(fallbackData.meta)
+            : (isFileProtocol
+              ? "O navegador bloqueia leitura de JSON local via file://. Exibindo último feed em cache."
+              : ("Não foi possível atualizar agora — exibindo último feed salvo" + (getFeedSavedTimestampLabel(fallbackData.meta) ? (" em " + getFeedSavedTimestampLabel(fallbackData.meta)) : "") + "."));
+          feedStore.items = fallbackData.items;
+          feedStore.meta = fallbackData.meta;
           feedStore.status = "ready";
           feedStore.fromCache = true;
-          feedStore.errorMessage = reason;
+          feedStore.errorMessage = fallbackMsg;
           refreshAppAfterFeedChange();
           if (showToastOnDone) {
-            U.showToast("Sem conexão para atualizar. Exibindo último feed em cache.", "info");
+            U.showToast(fallbackMsg, "info");
           }
           return false;
         }
+
+        const reason = isFileProtocol
+          ? "O navegador bloqueia leitura de JSON local via file://. Abra pelo GitHub Pages (HTTPS) ou servidor local HTTP."
+          : (currentlyOffline
+            ? "Você está sem internet no momento e ainda não há um feed salvo em cache."
+            : "Não foi possível carregar data/ufrrj-news.json agora.");
 
         feedStore.items = [];
         feedStore.meta = null;
@@ -271,7 +341,7 @@
         feedStore.errorMessage = reason;
         refreshAppAfterFeedChange();
         if (showToastOnDone) {
-          U.showToast("Não foi possível carregar o feed da UFRRJ.", "error");
+          U.showToast(currentlyOffline ? "Sem internet e nenhum feed salvo ainda." : "Não foi possível carregar o feed da UFRRJ.", "error");
         }
         return false;
       } finally {
@@ -280,6 +350,14 @@
     })();
 
     return feedStore.inFlightPromise;
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", () => {
+      if (feedStore.fromCache || feedStore.status === "error") {
+        loadFeed({ force: true, showToast: false });
+      }
+    });
   }
 
   function getUnreadCount() {
@@ -700,8 +778,8 @@
       ? '<div class="alert-banner warning">' +
           '<div class="alert-banner-content">' +
             '<div>' +
-              '<div class="alert-banner-title">Modo offline • Exibindo último feed salvo em cache</div>' +
-              '<div style="font-size:0.82rem;color:var(--text-primary);">' + U.escapeHtml(feedStore.errorMessage) + '</div>' +
+              '<div class="alert-banner-title">Modo offline • Feed salvo em cache</div>' +
+              '<div style="font-size:0.82rem;color:var(--text-primary);">' + U.escapeHtml(feedStore.errorMessage || buildOfflineFeedMessage(feedStore.meta)) + '</div>' +
             '</div>' +
           '</div>' +
           '<button type="button" class="btn btn-secondary btn-sm" id="btnRetryNewsFeed">Tentar novamente</button>' +

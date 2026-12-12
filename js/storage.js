@@ -862,10 +862,13 @@
   let pendingCloudConflict = null;
   let lastUploadedPayloadJson = "";
   let explicitSignInPending = false;
+  let networkListenersBound = false;
+  let hasHydratedCloudInSession = false;
   const syncListeners = [];
 
   const syncMeta = {
     localUpdatedAt: 0,
+    updatedAt: 0,
     lastSyncedUid: null,
     lastSyncedAt: 0,
     pendingCloudSync: false
@@ -891,13 +894,21 @@
     return hh + ":" + mm;
   }
 
+  function isNavigatorOffline() {
+    return typeof navigator !== "undefined" && navigator.onLine === false;
+  }
+
   function loadSyncMeta() {
     try {
       const raw = localStorage.getItem(SYNC_META_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object") return;
-      syncMeta.localUpdatedAt = Number.isFinite(Number(parsed.localUpdatedAt)) ? Number(parsed.localUpdatedAt) : 0;
+      const rawLocalTs = Number.isFinite(Number(parsed.localUpdatedAt)) ? Number(parsed.localUpdatedAt) : 0;
+      const rawUpdatedTs = Number.isFinite(Number(parsed.updatedAt)) ? Number(parsed.updatedAt) : 0;
+      const bestTs = Math.max(rawLocalTs, rawUpdatedTs);
+      syncMeta.localUpdatedAt = bestTs;
+      syncMeta.updatedAt = bestTs;
       syncMeta.lastSyncedUid = typeof parsed.lastSyncedUid === "string" && parsed.lastSyncedUid.trim() ? parsed.lastSyncedUid.trim() : null;
       syncMeta.lastSyncedAt = Number.isFinite(Number(parsed.lastSyncedAt)) ? Number(parsed.lastSyncedAt) : 0;
       syncMeta.pendingCloudSync = Boolean(parsed.pendingCloudSync);
@@ -907,11 +918,73 @@
   }
 
   function saveSyncMeta() {
+    syncMeta.updatedAt = Math.max(syncMeta.localUpdatedAt || 0, syncMeta.updatedAt || 0);
+    syncMeta.localUpdatedAt = syncMeta.updatedAt;
     try {
       localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta));
     } catch (err) {
       // Ignore localStorage quota/availability errors for meta
     }
+  }
+
+  function applyOfflineStatus(customTitle, errorObj) {
+    const hasPending = Boolean(syncMeta.pendingCloudSync);
+    const text = hasPending
+      ? "Offline • Alterações pendentes"
+      : "Offline • Salvo no aparelho";
+    const defaultTitle = hasPending
+      ? "Sem conexão com a internet. Suas alterações estão salvas no aparelho e serão sincronizadas na nuvem assim que reconectar."
+      : "Sem conexão com a internet. O portal continua funcionando com todos os dados salvos neste aparelho.";
+    setSyncStatus("offline", text, customTitle || defaultTitle, errorObj || null);
+  }
+
+  function applyLocalOnlineStatus(customTitle, errorObj) {
+    const localTime = syncMeta.localUpdatedAt ? formatTimeHHMM(syncMeta.localUpdatedAt) : "";
+    const text = localTime ? ("Local • Salvo às " + localTime) : "Local • Salvo automaticamente";
+    const defaultTitle = localTime
+      ? ("Salvo localmente no navegador às " + localTime + ". Entre com Google para sincronizar na nuvem.")
+      : "Modo local (sem login). Entre com Google para sincronizar entre dispositivos.";
+    setSyncStatus("local", text, customTitle || defaultTitle, errorObj || null);
+  }
+
+  function bindNetworkListeners() {
+    if (networkListenersBound || typeof window === "undefined") return;
+    networkListenersBound = true;
+
+    window.addEventListener("offline", () => {
+      clearCloudSaveTimer();
+      applyOfflineStatus();
+    });
+
+    window.addEventListener("online", () => {
+      if (isCloudAuthenticated()) {
+        if (cloudSyncPaused) return;
+        if (syncMeta.pendingCloudSync) {
+          pushStateToCloud({ force: true, silent: true }).then((ok) => {
+            if (ok) {
+              U.showToast("Conexão restabelecida — alterações offline sincronizadas na nuvem!", "success");
+            }
+          });
+        } else if (!hasHydratedCloudInSession || cloudState.syncStatus === "offline" || cloudState.syncStatus === "error") {
+          hydrateFromCloudForUser(cloudState.user, syncSessionSeq);
+        } else {
+          const hhmm = formatTimeHHMM(syncMeta.lastSyncedAt || Date.now());
+          setSyncStatus(
+            "synced",
+            "Nuvem sincronizada • " + hhmm,
+            "Sincronizado com " + (cloudState.user.email || cloudState.user.displayName || "conta Google")
+          );
+        }
+        return;
+      }
+
+      if (!cloudState.initialized && typeof window.firebase !== "undefined") {
+        initFirebaseSync();
+        if (isCloudAuthenticated()) return;
+      }
+
+      applyLocalOnlineStatus();
+    });
   }
 
   function getCloudSnapshot() {
@@ -1098,6 +1171,7 @@
 
   function loadState() {
     loadSyncMeta();
+    bindNetworkListeners();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -1106,16 +1180,15 @@
         state.certificates = [];
         state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
         state.newsPrefs = createDefaultNewsPrefsState();
-        renderSyncStatusDom();
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      if (!applyPortalPayloadToState(parsed)) {
-        state.transport = createDefaultTransportState();
-        state.courseProgress = createDefaultCourseProgressState();
-        state.certificates = [];
-        state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
-        state.newsPrefs = createDefaultNewsPrefsState();
+      } else {
+        const parsed = JSON.parse(raw);
+        if (!applyPortalPayloadToState(parsed)) {
+          state.transport = createDefaultTransportState();
+          state.courseProgress = createDefaultCourseProgressState();
+          state.certificates = [];
+          state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
+          state.newsPrefs = createDefaultNewsPrefsState();
+        }
       }
     } catch (err) {
       console.error("Erro ao carregar localStorage do portal:", err);
@@ -1125,7 +1198,14 @@
       state.enrollmentPlanner = createDefaultEnrollmentPlannerState([]);
       state.newsPrefs = createDefaultNewsPrefsState();
     }
-    renderSyncStatusDom();
+
+    if (isNavigatorOffline()) {
+      applyOfflineStatus();
+    } else if (syncMeta.localUpdatedAt) {
+      applyLocalOnlineStatus();
+    } else {
+      renderSyncStatusDom();
+    }
   }
 
   async function pushStateToCloud(opts) {
@@ -1140,14 +1220,10 @@
     const sessionAtStart = syncSessionSeq;
     const changeSeqAtStart = localDataChangeSeq;
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (isNavigatorOffline()) {
       syncMeta.pendingCloudSync = true;
       saveSyncMeta();
-      setSyncStatus(
-        "offline",
-        "Offline • Pendente na nuvem",
-        "Sem conexão com a internet. Seus dados estão salvos localmente e serão enviados assim que a conexão voltar."
-      );
+      applyOfflineStatus();
       return false;
     }
 
@@ -1197,7 +1273,9 @@
       }
 
       syncMeta.localUpdatedAt = Math.max(syncMeta.localUpdatedAt, nowMs);
+      syncMeta.updatedAt = syncMeta.localUpdatedAt;
       syncMeta.pendingCloudSync = false;
+      hasHydratedCloudInSession = true;
       saveSyncMeta();
 
       const hhmm = formatTimeHHMM(nowMs);
@@ -1214,12 +1292,10 @@
       saveSyncMeta();
 
       const code = err && err.code ? String(err.code) : "";
-      const isOfflineErr = code === "unavailable" || (typeof navigator !== "undefined" && navigator.onLine === false);
+      const isOfflineErr = code === "unavailable" || isNavigatorOffline();
       if (isOfflineErr) {
-        setSyncStatus(
-          "offline",
-          "Offline • Pendente na nuvem",
-          "Firestore indisponível no momento. Os dados foram salvos localmente e serão reenviados automaticamente.",
+        applyOfflineStatus(
+          "Firestore indisponível no momento. Os dados foram salvos no aparelho e serão sincronizados automaticamente ao reconectar.",
           err
         );
       } else {
@@ -1241,12 +1317,8 @@
     clearCloudSaveTimer();
     if (!isCloudAuthenticated() || cloudSyncPaused) return;
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      setSyncStatus(
-        "offline",
-        "Offline • Pendente na nuvem",
-        "Sem conexão com a internet. As alterações estão salvas localmente e serão sincronizadas quando voltar."
-      );
+    if (isNavigatorOffline()) {
+      applyOfflineStatus();
       return;
     }
 
@@ -1272,6 +1344,9 @@
     const nowMs = Date.now();
     localDataChangeSeq += 1;
     syncMeta.localUpdatedAt = nowMs;
+    syncMeta.updatedAt = nowMs;
+
+    const hasCloudAccount = isCloudAuthenticated() || Boolean(syncMeta.lastSyncedUid);
 
     if (isCloudAuthenticated()) {
       syncMeta.pendingCloudSync = true;
@@ -1282,14 +1357,23 @@
       return;
     }
 
+    if (hasCloudAccount) {
+      // Usuário já sincronizou com uma conta Google neste aparelho (ex.: editou offline antes do Auth carregar)
+      syncMeta.pendingCloudSync = true;
+    }
     saveSyncMeta();
+
     if (ok) {
-      const hhmm = formatTimeHHMM(nowMs);
-      setSyncStatus(
-        "local",
-        "Local • Salvo às " + hhmm,
-        "Salvo localmente no navegador às " + hhmm + ". Entre com Google para sincronizar na nuvem."
-      );
+      if (isNavigatorOffline()) {
+        const hhmm = formatTimeHHMM(nowMs);
+        applyOfflineStatus(
+          syncMeta.pendingCloudSync
+            ? ("Alteração salva no aparelho às " + hhmm + ". Será sincronizada na nuvem assim que a conexão voltar.")
+            : ("Alteração salva no aparelho às " + hhmm + ". Sem conexão com a internet no momento.")
+        );
+      } else {
+        applyLocalOnlineStatus();
+      }
     }
   }
 
@@ -1426,12 +1510,8 @@
     explicitSignInPending = false;
     cloudSyncPaused = false;
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      setSyncStatus(
-        "offline",
-        "Offline • Usando cache local",
-        "Sem conexão com a internet. Os dados locais continuam disponíveis."
-      );
+    if (isNavigatorOffline()) {
+      applyOfflineStatus();
       return;
     }
 
@@ -1466,12 +1546,23 @@
       const localHasSemesters = state.semesters.length > 0;
       const cloudHasSemesters = cloudSemesters.length > 0;
 
-      // Mesmo usuário com edições offline mais recentes pendentes -> envia para a nuvem
-      if (sameUser && syncMeta.pendingCloudSync && syncMeta.localUpdatedAt > cloudTs) {
-        const pushed = await pushStateToCloud({ force: true, silent: !wasExplicitLogin });
-        if (pushed && wasExplicitLogin) {
-          U.showToast("Alterações locais pendentes enviadas para a nuvem!", "success");
+      const localUpdatedAt = Math.max(syncMeta.localUpdatedAt || 0, syncMeta.updatedAt || 0);
+
+      // Mesmo usuário com edições offline pendentes: protege alterações locais contra sobrescrita por dados antigos da nuvem
+      if (sameUser && syncMeta.pendingCloudSync) {
+        const cloudUnchangedSinceLastSync = cloudTs > 0 && syncMeta.lastSyncedAt > 0 && cloudTs <= syncMeta.lastSyncedAt;
+        if (localUpdatedAt >= cloudTs || cloudUnchangedSinceLastSync || cloudTs === 0) {
+          const pushed = await pushStateToCloud({ force: true, silent: !wasExplicitLogin });
+          if (pushed) {
+            hasHydratedCloudInSession = true;
+            if (wasExplicitLogin) {
+              U.showToast("Alterações locais pendentes enviadas para a nuvem!", "success");
+            }
+          }
+          return;
         }
+        // Outro dispositivo também editou enquanto este estava offline -> abre escolha segura sem perder edições offline
+        openCloudConflictModal(user, cloudData, sessionSeq);
         return;
       }
 
@@ -1505,7 +1596,9 @@
         syncMeta.lastSyncedUid = user.uid;
         syncMeta.lastSyncedAt = Date.now();
         syncMeta.localUpdatedAt = cloudTs || Date.now();
+        syncMeta.updatedAt = syncMeta.localUpdatedAt;
         syncMeta.pendingCloudSync = false;
+        hasHydratedCloudInSession = true;
         saveSyncMeta();
 
         const hhmm = formatTimeHHMM(Date.now());
@@ -1532,12 +1625,10 @@
       if (sessionSeq !== syncSessionSeq) return;
       console.error("Erro ao ler dados do Cloud Firestore:", err);
       const code = err && err.code ? String(err.code) : "";
-      const isOfflineErr = code === "unavailable" || (typeof navigator !== "undefined" && navigator.onLine === false);
+      const isOfflineErr = code === "unavailable" || isNavigatorOffline();
       if (isOfflineErr) {
-        setSyncStatus(
-          "offline",
-          "Offline • Usando cache local",
-          "Não foi possível conectar ao Firestore. Seus dados locais continuam funcionando normalmente.",
+        applyOfflineStatus(
+          "Não foi possível conectar ao Firestore. Seus dados salvos no aparelho continuam funcionando normalmente.",
           err
         );
       } else {
@@ -1555,6 +1646,7 @@
   }
 
   function initFirebaseSync() {
+    bindNetworkListeners();
     if (cloudState.initialized) return true;
 
     const hasSdk = typeof window !== "undefined"
@@ -1567,11 +1659,11 @@
 
     if (!hasSdk) {
       cloudState.authReady = true;
-      setSyncStatus(
-        "local",
-        "Offline • Salvo no navegador",
-        "SDK do Firebase indisponível no momento. O portal continua funcionando normalmente com armazenamento local."
-      );
+      if (isNavigatorOffline()) {
+        applyOfflineStatus("Sem internet. O portal continua funcionando normalmente com armazenamento local no aparelho.");
+      } else {
+        applyLocalOnlineStatus("SDK do Firebase indisponível no momento. O portal continua funcionando normalmente com armazenamento local.");
+      }
       return false;
     }
 
@@ -1589,6 +1681,7 @@
         clearCloudSaveTimer();
         cloudSyncPaused = false;
         pendingCloudConflict = null;
+        hasHydratedCloudInSession = false;
         cloudState.authReady = true;
         cloudState.authBusy = false;
 
@@ -1605,33 +1698,16 @@
           cloudState.user = null;
           lastUploadedPayloadJson = "";
           explicitSignInPending = false;
-          const localTime = syncMeta.localUpdatedAt ? formatTimeHHMM(syncMeta.localUpdatedAt) : "";
-          setSyncStatus(
-            "local",
-            localTime ? "Local • Salvo às " + localTime : "Local • Salvo automaticamente",
-            "Modo local (sem login). Entre com Google para sincronizar entre dispositivos."
-          );
+          if (isNavigatorOffline()) {
+            applyOfflineStatus();
+          } else {
+            applyLocalOnlineStatus();
+          }
         }
-      });
-
-      window.addEventListener("online", () => {
-        if (!isCloudAuthenticated() || cloudSyncPaused) return;
-        if (syncMeta.pendingCloudSync || cloudState.syncStatus === "offline" || cloudState.syncStatus === "error") {
-          pushStateToCloud({ silent: true });
-        }
-      });
-
-      window.addEventListener("offline", () => {
-        if (!isCloudAuthenticated()) return;
-        setSyncStatus(
-          "offline",
-          syncMeta.pendingCloudSync ? "Offline • Pendente na nuvem" : "Offline • Cache local",
-          "Você está offline. Todas as alterações continuam salvas localmente."
-        );
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden" && cloudSaveTimer && isCloudAuthenticated() && !cloudSyncPaused) {
+        if (document.visibilityState === "hidden" && cloudSaveTimer && isCloudAuthenticated() && !cloudSyncPaused && !isNavigatorOffline()) {
           pushStateToCloud({ silent: true });
         }
       });
@@ -1640,12 +1716,11 @@
     } catch (err) {
       console.error("Erro ao inicializar Firebase:", err);
       cloudState.authReady = true;
-      setSyncStatus(
-        "local",
-        "Local • Salvo automaticamente",
-        "Não foi possível inicializar o Firebase. O portal continua funcionando localmente.",
-        err
-      );
+      if (isNavigatorOffline()) {
+        applyOfflineStatus("Sem internet. O portal continua funcionando normalmente com dados salvos no aparelho.", err);
+      } else {
+        applyLocalOnlineStatus("Não foi possível inicializar o Firebase. O portal continua funcionando localmente.", err);
+      }
       return false;
     }
   }
@@ -1719,6 +1794,10 @@
       }
       clearCloudSaveTimer();
       await firebaseAuth.signOut();
+      syncMeta.lastSyncedUid = null;
+      syncMeta.pendingCloudSync = false;
+      hasHydratedCloudInSession = false;
+      saveSyncMeta();
       cloudState.authBusy = false;
       notifySyncListeners();
       U.showToast("Você saiu da conta Google. Seus dados continuam salvos localmente.", "info");
@@ -1889,6 +1968,8 @@
     pushStateToCloud,
     reopenCloudConflictModal,
     getCloudSnapshot,
+    getSyncMeta: () => Object.assign({}, syncMeta),
+    isOffline: isNavigatorOffline,
     onSyncStateChange,
     getActiveSemester,
     getActiveSubjects,
