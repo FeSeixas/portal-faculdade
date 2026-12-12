@@ -35,6 +35,11 @@
       label: "Todos Editais UFRRJ",
       desc: "Agregador oficial de editais",
       url: "https://portal.ufrrj.br/todos-editais/"
+    },
+    {
+      label: "Cardápio do RU (@ru.ufrrj)",
+      desc: "Cardápio diário e avisos do Bandeijão",
+      url: "https://www.instagram.com/ru.ufrrj/"
     }
   ];
 

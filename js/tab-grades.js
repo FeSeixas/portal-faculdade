@@ -9,6 +9,7 @@
   const EPSILON = U.EPSILON;
 
   let editingEntryContext = null;
+  let lastCrEvolution = null;
 
   function getSelectedSubject() {
     const subjects = Storage.getActiveSubjects();
@@ -40,17 +41,23 @@
     }
 
     if (!subjects.length) {
+      const gradesByIdEmpty = renderCtx && renderCtx.summary ? renderCtx.summary.gradesById : null;
+      const evolutionEmpty = Calc.calculateCREvolution(ST.state.semesters, sem.id, gradesByIdEmpty);
+      lastCrEvolution = evolutionEmpty;
       return (
-        '<div class="empty-state">' +
-          '<div class="empty-state-icon" aria-hidden="true">' +
-            '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>' +
+        '<div class="stack-lg">' +
+          '<div class="empty-state">' +
+            '<div class="empty-state-icon" aria-hidden="true">' +
+              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="12" y2="16"/></svg>' +
+            '</div>' +
+            '<h3>Nenhuma matéria em ' + U.escapeHtml(sem.name) + '</h3>' +
+            '<p>Cadastre uma matéria ou importe um backup da calculadora antiga para lançar provas, prova optativa, pontos extras, trabalhos avulsos e simular notas.</p>' +
+            '<div class="empty-actions">' +
+              '<button type="button" class="btn btn-primary" id="btnGradesCreateSubject">+ Nova Matéria</button>' +
+              '<button type="button" class="btn btn-secondary" id="btnGradesImportLegacy">Importar da Calculadora antiga</button>' +
+            '</div>' +
           '</div>' +
-          '<h3>Nenhuma matéria em ' + U.escapeHtml(sem.name) + '</h3>' +
-          '<p>Cadastre uma matéria ou importe um backup da calculadora antiga para lançar provas, prova optativa, pontos extras, trabalhos avulsos e simular notas.</p>' +
-          '<div class="empty-actions">' +
-            '<button type="button" class="btn btn-primary" id="btnGradesCreateSubject">+ Nova Matéria</button>' +
-            '<button type="button" class="btn btn-secondary" id="btnGradesImportLegacy">Importar da Calculadora antiga</button>' +
-          '</div>' +
+          renderCrAnalyticsSection(evolutionEmpty) +
         '</div>'
       );
     }
@@ -62,6 +69,9 @@
       ? gradesById[activeSubject.id]
       : Calc.calculateGrades(activeSubject, simWeight);
 
+    const evolution = Calc.calculateCREvolution(ST.state.semesters, sem.id, gradesById);
+    lastCrEvolution = evolution;
+
     const exams = activeSubject.entries.filter(e => e.type === "exam");
     if (!exams.length && ST.uiState.newWorkMode === "attach_exam") {
       ST.uiState.newWorkMode = "common";
@@ -71,15 +81,342 @@
     }
 
     return (
-      '<div class="workspace">' +
-        renderSidebar(subjects, gradesById) +
-        '<section class="main-panel" aria-label="Calculadora de médias da matéria">' +
-          renderSubjectOverviewCard(activeSubject, calc) +
-          renderSimulatorCard(activeSubject, calc) +
-          renderNewEntryCard(activeSubject, exams, calc) +
-          renderEntriesListCard(activeSubject, calc) +
-        '</section>' +
+      '<div class="stack-lg">' +
+        '<div class="workspace">' +
+          renderSidebar(subjects, gradesById) +
+          '<section class="main-panel" aria-label="Calculadora de médias da matéria">' +
+            renderSubjectOverviewCard(activeSubject, calc) +
+            renderSimulatorCard(activeSubject, calc) +
+            renderNewEntryCard(activeSubject, exams, calc) +
+            renderEntriesListCard(activeSubject, calc) +
+          '</section>' +
+        '</div>' +
+        renderCrAnalyticsSection(evolution) +
       '</div>'
+    );
+  }
+
+  function renderCrEvolutionSvg(evolution) {
+    const W = 560;
+    const H = 196;
+    const padL = 36;
+    const padR = 18;
+    const padT = 24;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const baseY = padT + plotH;
+
+    function yFor(val) {
+      const clamped = Math.max(0, Math.min(10, Number(val) || 0));
+      return padT + plotH * (1 - clamped / 10);
+    }
+
+    const yTicks = [0, 2.5, 5, 7.5, 10];
+    const gridLinesHtml = yTicks.map(t => {
+      const y = yFor(t).toFixed(1);
+      const isMinRef = t === 5;
+      const label = t === 2.5 || t === 7.5 ? String(t).replace(".", ",") : String(t) + ",0";
+      return (
+        '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" ' +
+          'stroke="' + (isMinRef ? 'rgba(245, 158, 11, 0.42)' : 'rgba(148, 163, 184, 0.12)') + '" ' +
+          (isMinRef ? 'stroke-dasharray="4 4" stroke-width="1.2"' : 'stroke-width="1"') + ' />' +
+        '<text x="' + (padL - 7) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" ' +
+          'fill="' + (isMinRef ? '#fbbf24' : '#64748b') + '" font-size="10" font-weight="' + (isMinRef ? '700' : '500') + '">' +
+          label +
+        '</text>'
+      );
+    }).join("");
+
+    const points = evolution.points || [];
+    const n = points.length;
+
+    if (!n || evolution.gradedSemestersCount === 0) {
+      return (
+        '<svg class="cr-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico de evolução do CR (sem notas lançadas ainda)">' +
+          gridLinesHtml +
+          '<rect x="' + (padL + 40) + '" y="' + (padT + 46) + '" width="' + (plotW - 80) + '" height="48" rx="10" fill="rgba(17, 24, 39, 0.85)" stroke="rgba(148, 163, 184, 0.2)" />' +
+          '<text x="' + (padL + plotW / 2) + '" y="' + (padT + 74) + '" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="600">' +
+            'Lance notas nas matérias para visualizar a evolução do CR' +
+          '</text>' +
+        '</svg>'
+      );
+    }
+
+    const sideMargin = n === 1 ? plotW / 2 : Math.min(46, Math.max(24, plotW / (n * 2)));
+    const spanX = n > 1 ? (plotW - sideMargin * 2) : 0;
+    const barW = n === 1 ? 52 : Math.min(36, Math.max(14, (plotW / n) * 0.42));
+
+    const coords = points.map((p, idx) => {
+      const x = n === 1 ? (padL + plotW / 2) : (padL + sideMargin + (idx / (n - 1)) * spanX);
+      return Object.assign({}, p, {
+        x,
+        periodY: p.periodCR !== null ? yFor(p.periodCR) : null,
+        cumY: p.cumulativeCR !== null ? yFor(p.cumulativeCR) : null
+      });
+    });
+
+    // Bars for per-semester average (CR do Período)
+    const barsHtml = coords.map(pt => {
+      const shortLabel = pt.semesterName.length > 13 ? (pt.semesterName.slice(0, 12) + "…") : pt.semesterName;
+      const xLabel =
+        '<text x="' + pt.x.toFixed(1) + '" y="' + (baseY + 18) + '" text-anchor="middle" ' +
+          'fill="' + (pt.isActive ? '#e0e7ff' : '#94a3b8') + '" font-size="11" font-weight="' + (pt.isActive ? '700' : '600') + '">' +
+          U.escapeHtml(shortLabel) +
+        '</text>';
+
+      if (pt.periodY === null) {
+        return (
+          xLabel +
+          '<text x="' + pt.x.toFixed(1) + '" y="' + (baseY - 8) + '" text-anchor="middle" fill="#64748b" font-size="10">—</text>'
+        );
+      }
+
+      const barH = Math.max(2, baseY - pt.periodY);
+      const barX = pt.x - barW / 2;
+      const tipText = pt.semesterName + " — Média do semestre: " + U.formatGrade(pt.periodCR) + " (" + pt.periodWorkload + "h)";
+      const showBarLabel = n > 1 && pt.cumulativeCR !== null && Math.abs(pt.periodCR - pt.cumulativeCR) >= 0.65;
+      const barLabelY = Math.min(baseY - 6, pt.periodY + 13);
+
+      return (
+        '<g>' +
+          '<rect x="' + barX.toFixed(1) + '" y="' + pt.periodY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="5" ' +
+            'fill="url(#crPeriodBarGrad)" stroke="rgba(56, 189, 248, 0.5)" stroke-width="1">' +
+            '<title>' + U.escapeHtml(tipText) + '</title>' +
+          '</rect>' +
+          (showBarLabel && barH >= 20
+            ? '<text x="' + pt.x.toFixed(1) + '" y="' + barLabelY.toFixed(1) + '" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700">' +
+                U.formatGrade(pt.periodCR) +
+              '</text>'
+            : '') +
+          xLabel +
+        '</g>'
+      );
+    }).join("");
+
+    // Cumulative CR line & area
+    const validCum = coords.filter(pt => pt.cumY !== null);
+    let areaHtml = "";
+    let lineHtml = "";
+    if (validCum.length >= 2) {
+      const polyPts = validCum.map(pt => pt.x.toFixed(1) + "," + pt.cumY.toFixed(1)).join(" ");
+      const firstPt = validCum[0];
+      const lastPt = validCum[validCum.length - 1];
+      const areaPts = firstPt.x.toFixed(1) + "," + baseY.toFixed(1) + " " + polyPts + " " + lastPt.x.toFixed(1) + "," + baseY.toFixed(1);
+      areaHtml = '<polygon points="' + areaPts + '" fill="url(#crCumAreaGrad)" />';
+      lineHtml = '<polyline points="' + polyPts + '" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
+    } else if (validCum.length === 1) {
+      const only = validCum[0];
+      // Subtle horizontal guide from Y-axis to the single data point for crisp visual reading
+      lineHtml =
+        '<line x1="' + padL + '" y1="' + only.cumY.toFixed(1) + '" x2="' + only.x.toFixed(1) + '" y2="' + only.cumY.toFixed(1) + '" ' +
+          'stroke="rgba(129, 140, 248, 0.55)" stroke-width="1.5" stroke-dasharray="4 3" />';
+    }
+
+    const dotsHtml = validCum.map(pt => {
+      const dotStroke = pt.cumulativeCR >= 7.0 - EPSILON ? "#34d399" : (pt.cumulativeCR < 5.0 - EPSILON ? "#fbbf24" : "#818cf8");
+      const labelY = pt.cumY < padT + 14 ? (pt.cumY + 18) : (pt.cumY - 10);
+      const tipText = pt.semesterName +
+        " — CR Acumulado: " + U.formatGrade(pt.cumulativeCR) + " (" + pt.cumulativeWorkload + "h)" +
+        (pt.periodCR !== null ? " • Média do semestre: " + U.formatGrade(pt.periodCR) : "");
+      return (
+        '<g>' +
+          '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.cumY.toFixed(1) + '" r="8" fill="rgba(129, 140, 248, 0.16)" />' +
+          '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.cumY.toFixed(1) + '" r="4.6" fill="#090d16" stroke="' + dotStroke + '" stroke-width="2.5">' +
+            '<title>' + U.escapeHtml(tipText) + '</title>' +
+          '</circle>' +
+          '<text x="' + pt.x.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="750">' +
+            U.formatGrade(pt.cumulativeCR) +
+          '</text>' +
+        '</g>'
+      );
+    }).join("");
+
+    return (
+      '<svg class="cr-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução do CR acumulado e da média por semestre">' +
+        '<defs>' +
+          '<linearGradient id="crPeriodBarGrad" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="rgba(56, 189, 248, 0.34)" />' +
+            '<stop offset="100%" stop-color="rgba(56, 189, 248, 0.06)" />' +
+          '</linearGradient>' +
+          '<linearGradient id="crCumAreaGrad" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="rgba(129, 140, 248, 0.22)" />' +
+            '<stop offset="100%" stop-color="rgba(129, 140, 248, 0.01)" />' +
+          '</linearGradient>' +
+        '</defs>' +
+        gridLinesHtml +
+        areaHtml +
+        barsHtml +
+        lineHtml +
+        dotsHtml +
+      '</svg>'
+    );
+  }
+
+  function renderCrGoalResultInnerHtml(evolution) {
+    const sim = Calc.simulateCRGoal(
+      evolution.totalWeightedSum,
+      evolution.totalWorkload,
+      ST.uiState.crGoalTarget,
+      ST.uiState.crGoalHours
+    );
+
+    if (!sim.valid) {
+      return (
+        '<div class="cr-goal-result state-invalid">' +
+          '<div class="cr-goal-result-msg">' + U.escapeHtml(sim.error) + '</div>' +
+        '</div>'
+      );
+    }
+
+    let stateCls = "achievable";
+    let caption = "Média necessária";
+    let valueStr = U.formatGrade(sim.neededAvg);
+    let headline = "";
+    let detail = "";
+
+    const curCrLabel = sim.currentCR !== null ? U.formatGrade(sim.currentCR) : "sem notas";
+    const targetLabel = U.formatGrade(sim.targetCR);
+    const nextHLabel = U.formatWeight(sim.nextWorkload) + "h";
+
+    if (sim.status === "guaranteed") {
+      stateCls = "guaranteed";
+      caption = "Meta já garantida!";
+      valueStr = "0,00";
+      headline = "Seu CR atual (" + curCrLabel + ") já garante a meta de " + targetLabel + ".";
+      detail = "Mesmo tirando 0,00 nas " + nextHLabel + " previstas, seu CR acumulado ficaria em " + U.formatGrade(sim.minPossibleCR) + ".";
+    } else if (sim.status === "impossible") {
+      stateCls = "impossible";
+      caption = "Acima de 10,00";
+      valueStr = U.formatGrade(sim.neededAvg);
+      headline = "Meta matematicamente acima de 10,00 em um único período.";
+      detail = "Mesmo tirando 10,00 em todas as " + nextHLabel + " previstas, seu CR acumulado chegaria no máximo a " + U.formatGrade(sim.maxReachableCR) + " (meta: " + targetLabel + ").";
+    } else if (sim.status === "maintain") {
+      stateCls = "maintain";
+      caption = "Meta já atingida";
+      valueStr = U.formatGrade(sim.neededAvg);
+      headline = "Seu CR atual (" + curCrLabel + ") já está acima de " + targetLabel + ".";
+      detail = "Para manter o CR acumulado ≥ " + targetLabel + " ao cursar " + nextHLabel + ", basta fechar o próximo semestre com média mínima de " + U.formatGrade(sim.neededAvg) + ".";
+    } else if (sim.status === "challenging") {
+      stateCls = "challenging";
+      caption = "Meta desafiadora";
+      valueStr = U.formatGrade(sim.neededAvg);
+      headline = "Você precisa de média mínima " + U.formatGrade(sim.neededAvg) + " nas " + nextHLabel + " previstas.";
+      detail = sim.currentCR !== null
+        ? "Isso elevará seu CR acumulado de " + curCrLabel + " para " + targetLabel + " (máx. possível com 10,00: " + U.formatGrade(sim.maxReachableCR) + ")."
+        : "Sem histórico de notas anterior: a média do próximo semestre será seu primeiro CR acumulado.";
+    } else {
+      stateCls = "achievable";
+      caption = "Média necessária";
+      valueStr = U.formatGrade(sim.neededAvg);
+      headline = "Você precisa de média mínima " + U.formatGrade(sim.neededAvg) + " nas " + nextHLabel + " previstas.";
+      detail = sim.currentCR !== null
+        ? "Com essa média, seu CR acumulado sobe de " + curCrLabel + " para " + targetLabel + " (CH acumulada: " + U.formatWeight(sim.currentWorkload) + "h → " + U.formatWeight(sim.totalWorkloadAfter) + "h)."
+        : "Sem notas lançadas ainda: com média " + U.formatGrade(sim.neededAvg) + " nas " + nextHLabel + " previstas, seu CR inicial será " + targetLabel + ".";
+    }
+
+    return (
+      '<div class="cr-goal-result state-' + stateCls + '">' +
+        '<div class="cr-goal-result-text">' +
+          '<div class="cr-goal-result-headline">' + U.escapeHtml(headline) + '</div>' +
+          '<div class="cr-goal-result-detail tabular">' + U.escapeHtml(detail) + '</div>' +
+        '</div>' +
+        '<div class="cr-goal-result-badge">' +
+          '<span class="cr-goal-badge-caption">' + U.escapeHtml(caption) + '</span>' +
+          '<span class="cr-goal-badge-val tabular">' + U.escapeHtml(valueStr) + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderCrAnalyticsSection(evolution) {
+    const latestPoint = (evolution.points || []).slice().reverse().find(p => p.periodCR !== null) || null;
+    const cumLabel = evolution.latestCumulativeCR !== null ? U.formatGrade(evolution.latestCumulativeCR) : "—";
+    const lastPeriodLabel = latestPoint ? U.formatGrade(latestPoint.periodCR) : "—";
+    const singleSemHint = evolution.totalSemestersCount === 1
+      ? '<span class="cr-chart-hint">1 semestre cadastrado — o gráfico escala automaticamente conforme novos semestres forem adicionados.</span>'
+      : '';
+
+    const targetPresets = ["7,0", "7,5", "8,0", "8,5"];
+    const hoursPresets = ["240", "300", "360"];
+
+    return (
+      '<section class="cr-analytics-grid" aria-label="Evolução do CR e Simulador de Meta">' +
+        // Left: Inline SVG CR Evolution
+        '<div class="card cr-evolution-card">' +
+          '<div class="cr-card-header">' +
+            '<div>' +
+              '<h3>Evolução do CR</h3>' +
+              '<p>CR acumulado e média ponderada por semestre</p>' +
+            '</div>' +
+            '<div class="cr-chart-legend">' +
+              '<span class="cr-legend-item"><span class="cr-legend-dot cum"></span>CR Acumulado</span>' +
+              '<span class="cr-legend-item"><span class="cr-legend-dot period"></span>Média Semestre</span>' +
+              '<span class="cr-legend-item"><span class="cr-legend-dash"></span>Mín. 5,0</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="cr-chart-wrap">' +
+            renderCrEvolutionSvg(evolution) +
+          '</div>' +
+
+          '<div class="cr-evolution-foot tabular">' +
+            '<div class="cr-mini-stat">' +
+              '<span class="lbl">CR Acumulado</span>' +
+              '<strong class="val">' + cumLabel + '</strong>' +
+            '</div>' +
+            '<div class="cr-mini-stat">' +
+              '<span class="lbl">Último Semestre</span>' +
+              '<strong class="val">' + lastPeriodLabel + '</strong>' +
+            '</div>' +
+            '<div class="cr-mini-stat">' +
+              '<span class="lbl">CH Contabilizada</span>' +
+              '<strong class="val">' + Math.round(evolution.totalWorkload) + 'h</strong>' +
+            '</div>' +
+            '<div class="cr-mini-stat">' +
+              '<span class="lbl">Períodos</span>' +
+              '<strong class="val">' + evolution.gradedSemestersCount + '/' + evolution.totalSemestersCount + '</strong>' +
+            '</div>' +
+          '</div>' +
+          singleSemHint +
+        '</div>' +
+
+        // Right: CR Goal Simulator (100% in-memory, zero Firestore writes)
+        '<div class="card cr-goal-card">' +
+          '<div class="cr-card-header">' +
+            '<div>' +
+              '<h3>Simulador de Meta de CR</h3>' +
+              '<p>Descubra a média mínima no próximo semestre usando a fórmula ponderada oficial do portal</p>' +
+            '</div>' +
+            '<span class="cr-memory-pill" title="Cálculo instantâneo em memória — não altera seus dados salvos">Em memória</span>' +
+          '</div>' +
+
+          '<div class="cr-goal-inputs-grid">' +
+            '<div class="field">' +
+              '<label for="crGoalTargetInput">CR acumulado desejado (0 a 10)</label>' +
+              '<input type="text" inputmode="decimal" id="crGoalTargetInput" class="input tabular" value="' + U.escapeHtml(ST.uiState.crGoalTarget || "7,0") + '" placeholder="Ex: 7,5" />' +
+              '<div class="workload-shortcuts">' +
+                targetPresets.map(val =>
+                  '<button type="button" class="shortcut-chip' + (ST.uiState.crGoalTarget === val ? ' active' : '') + '" data-cr-target-preset="' + val + '">' + val + '</button>'
+                ).join("") +
+              '</div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="crGoalHoursInput">Carga horária prevista (próximo sem.)</label>' +
+              '<input type="number" id="crGoalHoursInput" class="input tabular" min="1" max="5000" step="15" value="' + U.escapeHtml(ST.uiState.crGoalHours || "300") + '" placeholder="Ex: 300" />' +
+              '<div class="workload-shortcuts">' +
+                hoursPresets.map(val =>
+                  '<button type="button" class="shortcut-chip' + (String(ST.uiState.crGoalHours) === val ? ' active' : '') + '" data-cr-hours-preset="' + val + '">' + val + 'h</button>'
+                ).join("") +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="crGoalResultBox" aria-live="polite">' +
+            renderCrGoalResultInnerHtml(evolution) +
+          '</div>' +
+        '</div>' +
+      '</section>'
     );
   }
 
@@ -982,6 +1319,52 @@
     });
   }
 
+  function bindCrGoalSimulatorEvents() {
+    const targetInput = document.getElementById("crGoalTargetInput");
+    const hoursInput = document.getElementById("crGoalHoursInput");
+    const resultBox = document.getElementById("crGoalResultBox");
+    if (!targetInput || !hoursInput || !resultBox) return;
+
+    function refreshResultOnly() {
+      const evo = lastCrEvolution || Calc.calculateCREvolution(ST.state.semesters, ST.state.activeSemesterId, null);
+      resultBox.innerHTML = renderCrGoalResultInnerHtml(evo);
+      document.querySelectorAll("[data-cr-target-preset]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-cr-target-preset") === ST.uiState.crGoalTarget);
+      });
+      document.querySelectorAll("[data-cr-hours-preset]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-cr-hours-preset") === String(ST.uiState.crGoalHours));
+      });
+    }
+
+    targetInput.addEventListener("input", () => {
+      ST.uiState.crGoalTarget = targetInput.value;
+      refreshResultOnly();
+    });
+
+    hoursInput.addEventListener("input", () => {
+      ST.uiState.crGoalHours = hoursInput.value;
+      refreshResultOnly();
+    });
+
+    document.querySelectorAll("[data-cr-target-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-cr-target-preset") || "7,0";
+        ST.uiState.crGoalTarget = val;
+        targetInput.value = val;
+        refreshResultOnly();
+      });
+    });
+
+    document.querySelectorAll("[data-cr-hours-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-cr-hours-preset") || "300";
+        ST.uiState.crGoalHours = val;
+        hoursInput.value = val;
+        refreshResultOnly();
+      });
+    });
+  }
+
   function bindEvents() {
     const btnEmptyCreateSem = document.getElementById("btnGradesCreateSemester");
     if (btnEmptyCreateSem) btnEmptyCreateSem.addEventListener("click", () => window.PortalApp.TabSemesters.openSemesterModal(null));
@@ -991,6 +1374,8 @@
 
     const btnEmptyLegacy = document.getElementById("btnGradesImportLegacy");
     if (btnEmptyLegacy) btnEmptyLegacy.addEventListener("click", () => window.PortalApp.openLegacyImportDialog());
+
+    bindCrGoalSimulatorEvents();
 
     const activeSubject = getSelectedSubject();
     if (!activeSubject) return;

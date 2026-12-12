@@ -158,6 +158,7 @@
     semesters: [],
     transport: createDefaultTransportState(),
     courseProgress: createDefaultCourseProgressState(),
+    certificates: [],
     newsPrefs: createDefaultNewsPrefsState()
   };
 
@@ -172,6 +173,8 @@
     entryFilter: "all",
     simWeights: {},
     simModes: {}, // subjectId -> "auto" | "optativa" | "extra"
+    crGoalTarget: "7,0",
+    crGoalHours: "300",
     // Calendar mobile selected day (1..6)
     mobileCalendarDay: (U.getCurrentWeekday() >= 1 && U.getCurrentWeekday() <= 6) ? U.getCurrentWeekday() : 1,
     // Absences tab transient highlight
@@ -198,6 +201,7 @@
     progressFilterType: "all", // "all" | "mandatory" | "elective" | "extension"
     progressCollapsedGroups: {},
     progressEditingTargets: false,
+    certFilterCategory: "all", // "all" | "complementar" | "extensao"
     // News tab transient filters (never synced to Firestore)
     newsSearch: "",
     newsFilterSource: "all",
@@ -532,6 +536,101 @@
     };
   }
 
+  function sanitizeCertificate(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const title = String(raw.title || "").trim().slice(0, 120);
+    if (!title) return null;
+
+    const category = raw.category === "extensao" ? "extensao" : "complementar";
+    const parsedHours = U.parseDecimal(raw.hours);
+    if (!Number.isFinite(parsedHours) || parsedHours <= 0 || parsedHours > 5000) return null;
+    const hours = Math.round(parsedHours * 10) / 10;
+
+    const rawDate = typeof raw.date === "string" ? raw.date.trim() : "";
+    const date = U.isValidIsoDate(rawDate) ? rawDate : "";
+
+    const rawInstitution = typeof raw.institution === "string"
+      ? raw.institution
+      : (typeof raw.event === "string" ? raw.event : "");
+    const institution = rawInstitution.trim().slice(0, 120);
+
+    const rawUrl = typeof raw.url === "string" ? raw.url.trim().slice(0, 600) : "";
+    const url = U.isSafeHttpUrl(rawUrl) ? rawUrl : "";
+
+    return {
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : U.generateId("cert"),
+      title,
+      category,
+      hours,
+      date,
+      institution,
+      url
+    };
+  }
+
+  function sanitizeCertificates(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < rawList.length; i++) {
+      const item = sanitizeCertificate(rawList[i]);
+      if (!item) continue;
+      if (seen.has(item.id)) {
+        item.id = U.generateId("cert");
+      }
+      seen.add(item.id);
+      out.push(item);
+    }
+    return out;
+  }
+
+  function buildLegacyCertificatesFromCourseProgress(cp) {
+    const out = [];
+    if (!cp || typeof cp !== "object") return out;
+    const compH = U.parseDecimal(cp.complementaryHours);
+    if (Number.isFinite(compH) && compH > 0) {
+      out.push({
+        id: "cert_legacy_complementar",
+        title: "Horas complementares anteriores",
+        category: "complementar",
+        hours: Math.round(compH * 10) / 10,
+        date: "",
+        institution: "Registro anterior migrado",
+        url: ""
+      });
+    }
+    const extH = U.parseDecimal(cp.extensionExtraHours);
+    if (Number.isFinite(extH) && extH > 0) {
+      out.push({
+        id: "cert_legacy_extensao",
+        title: "Horas extras de extensão anteriores",
+        category: "extensao",
+        hours: Math.round(extH * 10) / 10,
+        date: "",
+        institution: "Registro anterior migrado",
+        url: ""
+      });
+    }
+    return out;
+  }
+
+  function syncCourseProgressHoursFromCertificates(cp, certificates) {
+    if (!cp || typeof cp !== "object" || !Array.isArray(certificates)) return cp;
+    let compSum = 0;
+    let extSum = 0;
+    for (let i = 0; i < certificates.length; i++) {
+      const c = certificates[i];
+      if (!c) continue;
+      const h = Number(c.hours) || 0;
+      if (h <= 0) continue;
+      if (c.category === "extensao") extSum += h;
+      else compSum += h;
+    }
+    cp.complementaryHours = Math.round(compSum * 10) / 10;
+    cp.extensionExtraHours = Math.round(extSum * 10) / 10;
+    return cp;
+  }
+
   function sanitizeNewsPrefs(raw) {
     if (!raw || typeof raw !== "object") return createDefaultNewsPrefsState();
 
@@ -772,6 +871,9 @@
 
   function buildPersistableStateJson() {
     ensureValidSelections();
+    const cleanCertificates = sanitizeCertificates(state.certificates);
+    const cleanCourseProgress = sanitizeCourseProgress(state.courseProgress);
+    syncCourseProgressHoursFromCertificates(cleanCourseProgress, cleanCertificates);
     return JSON.stringify({
       version: 1,
       activeTab: state.activeTab,
@@ -780,7 +882,8 @@
       lastBackupAt: state.lastBackupAt,
       semesters: state.semesters,
       transport: state.transport,
-      courseProgress: sanitizeCourseProgress(state.courseProgress),
+      courseProgress: cleanCourseProgress,
+      certificates: cleanCertificates,
       newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     });
   }
@@ -818,6 +921,12 @@
     state.courseProgress = parsed.courseProgress
       ? sanitizeCourseProgress(parsed.courseProgress)
       : createDefaultCourseProgressState();
+    if (Array.isArray(parsed.certificates)) {
+      state.certificates = sanitizeCertificates(parsed.certificates);
+    } else {
+      state.certificates = buildLegacyCertificatesFromCourseProgress(state.courseProgress);
+    }
+    syncCourseProgressHoursFromCertificates(state.courseProgress, state.certificates);
     state.newsPrefs = parsed.newsPrefs
       ? sanitizeNewsPrefs(parsed.newsPrefs)
       : createDefaultNewsPrefsState();
@@ -872,6 +981,7 @@
       if (!raw) {
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
+        state.certificates = [];
         state.newsPrefs = createDefaultNewsPrefsState();
         renderSyncStatusDom();
         return;
@@ -880,12 +990,14 @@
       if (!applyPortalPayloadToState(parsed)) {
         state.transport = createDefaultTransportState();
         state.courseProgress = createDefaultCourseProgressState();
+        state.certificates = [];
         state.newsPrefs = createDefaultNewsPrefsState();
       }
     } catch (err) {
       console.error("Erro ao carregar localStorage do portal:", err);
       state.transport = createDefaultTransportState();
       state.courseProgress = createDefaultCourseProgressState();
+      state.certificates = [];
       state.newsPrefs = createDefaultNewsPrefsState();
     }
     renderSyncStatusDom();
@@ -1506,6 +1618,9 @@
 
   function exportPortalJson() {
     const exportedAt = new Date().toISOString();
+    const cleanCertificates = sanitizeCertificates(state.certificates);
+    const cleanCourseProgress = sanitizeCourseProgress(state.courseProgress);
+    syncCourseProgressHoursFromCertificates(cleanCourseProgress, cleanCertificates);
     const payload = {
       app: "portal-faculdade",
       version: 1,
@@ -1513,7 +1628,8 @@
       activeSemesterId: state.activeSemesterId,
       semesters: state.semesters,
       transport: state.transport,
-      courseProgress: sanitizeCourseProgress(state.courseProgress),
+      courseProgress: cleanCourseProgress,
+      certificates: cleanCertificates,
       newsPrefs: sanitizeNewsPrefs(state.newsPrefs)
     };
     const jsonStr = JSON.stringify(payload, null, 2);
@@ -1546,13 +1662,20 @@
         const courseProgress = parsed.courseProgress && typeof parsed.courseProgress === "object"
           ? sanitizeCourseProgress(parsed.courseProgress)
           : null;
+        let certificates = null;
+        if (Array.isArray(parsed.certificates)) {
+          certificates = sanitizeCertificates(parsed.certificates);
+        } else if (courseProgress) {
+          const migrated = buildLegacyCertificatesFromCourseProgress(courseProgress);
+          if (migrated.length > 0) certificates = migrated;
+        }
         const newsPrefs = parsed.newsPrefs && typeof parsed.newsPrefs === "object"
           ? sanitizeNewsPrefs(parsed.newsPrefs)
           : null;
-        if (!semesters.length && !transport && !courseProgress && !newsPrefs) {
+        if (!semesters.length && !transport && !courseProgress && !certificates && !newsPrefs) {
           return { kind: "invalid", error: "O arquivo não contém semestres ou dados válidos." };
         }
-        return { kind: "portal", semesters, transport, courseProgress, newsPrefs };
+        return { kind: "portal", semesters, transport, courseProgress, certificates, newsPrefs };
       }
       // Legacy calculadora-medias.html backup
       const rawLegacySubjects = Array.isArray(parsed)
@@ -1615,6 +1738,10 @@
     sanitizeHoliday,
     sanitizeTransport,
     sanitizeCourseProgress,
+    sanitizeCertificate,
+    sanitizeCertificates,
+    buildLegacyCertificatesFromCourseProgress,
+    syncCourseProgressHoursFromCertificates,
     sanitizeNewsPrefs,
     restoreMissingDefaultHolidays,
     cloneSubjectsWithFreshIds,

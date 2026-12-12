@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-12T00:57:34-03:00",
-    "generatedAtUtc": "2026-12-12T03:57:34Z",
+    "generatedAt": "2026-12-08T23:26:38-03:00",
+    "generatedAtUtc": "2026-12-09T02:26:38Z",
     "totalItems": 100,
     "sources": [
       {
@@ -67,54 +67,6 @@
     ]
   },
   "items": [
-    {
-      "id": "ufrrj_776bb52d39a3",
-      "title": "NAI/UFRRJ divulga horário de atendimento durante o recesso acadêmico",
-      "summary": "O Núcleo de Acessibilidade e Inclusão (NAI/UFRRJ) informa seu horário de atendimento durante o recesso acadêmico compreendido entre os dias 14/12/2026 a 18/12/2026 e 04/01/2027 a 26/02/2027: Atendimento presencial às…",
-      "url": "https://portal.ufrrj.br/nai-ufrrj-divulga-horario-de-atendimento-durante-o-recesso-academico/",
-      "publishedAt": "2026-12-11T16:40:42",
-      "status": "",
-      "deadline": "",
-      "source": "PROAES",
-      "sources": [
-        "PROAES"
-      ],
-      "tags": [
-        "Geral"
-      ]
-    },
-    {
-      "id": "ufrrj_a0d04568e4cc",
-      "title": "UFRRJ lança nova Pró-Reitoria de Ações Afirmativas e Assuntos Estudantis",
-      "summary": "Construída com a participação da comunidade universitária, nova estrutura reúne ações afirmativas e assistência estudantil. Solenidade contou com a presença de representante do Ministério da Educação A Universidade…",
-      "url": "https://portal.ufrrj.br/ufrrj-lanca-nova-pro-reitoria-de-acoes-afirmativas-e-assuntos-estudantis/",
-      "publishedAt": "2026-12-11T13:34:38",
-      "status": "",
-      "deadline": "",
-      "source": "PROAES",
-      "sources": [
-        "PROAES"
-      ],
-      "tags": [
-        "Auxílios (PROAES)"
-      ]
-    },
-    {
-      "id": "ufrrj_6bd8a609c669",
-      "title": "Resultado da 1ª Etapa do PET nº36/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de alunos não bolsistas",
-      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado 1ª Etapa do Edital nº36/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa…",
-      "url": "https://portal.ufrrj.br/resultado-da-1a-etapa-do-pet-no36-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-alunos-nao-bolsistas/",
-      "publishedAt": "2026-12-09T15:08:53",
-      "status": "",
-      "deadline": "",
-      "source": "PROGRAD",
-      "sources": [
-        "PROGRAD"
-      ],
-      "tags": [
-        "Editais"
-      ]
-    },
     {
       "id": "ufrrj_988a71ec48b2",
       "title": "Resultado Final PET nº30/2026 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção de bolsistas e não bolsistas",
@@ -555,6 +507,22 @@
       "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado da 1º Etapa do Edital nº 30/2026 para o Programa de Educação Tutorial (PET) . O processo seletivo…",
       "url": "https://portal.ufrrj.br/resultado-da-1a-etapa-pet-no-30-26-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-bolsista-e-nao-bolsista/",
       "publishedAt": "2026-11-11T16:33:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
+      "id": "ufrrj_a91cce81663f",
+      "title": "Retificação I do Edital PET nº 30/26 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção bolsista e não bolsista",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Retificação I Edital nº 30/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
+      "url": "https://portal.ufrrj.br/retificacao-i-do-edital-pet-no-30-26-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-bolsista-e-nao-bolsista/",
+      "publishedAt": "2026-11-11T14:16:00",
       "status": "",
       "deadline": "",
       "source": "PROGRAD",
@@ -1149,7 +1117,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 365 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 368 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
@@ -1362,6 +1330,22 @@
       ]
     },
     {
+      "id": "ufrrj_be1e03f46a30",
+      "title": "Divulgada lista de inscrições homologadas para o Projeto Cuidoteca/Programa Mulheres Mil",
+      "summary": "O processo seletivo do Projeto Cuidoteca/Programa Mulheres Mil divulgou a lista de candidatos com inscrições homologadas, além de uma retificação no cronograma (confira abaixo). As vagas são para atuar como Agente de…",
+      "url": "https://portal.ufrrj.br/divulgada-lista-de-inscricoes-homologadas-para-o-projeto-cuidoteca-programa-mulheres-mil/",
+      "publishedAt": "2026-09-14T18:00:00",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
+    {
       "id": "ufrrj_47c23cc4b560",
       "title": "Vem aí a quarta edição do Simpósio Fluminense de Ciência Animal",
       "summary": "O Instituto de Zootecnia (IZ/UFRRJ) convida a comunidade acadêmica, técnica e profissional para o IV Simpósio Fluminense de Ciência Animal (SFCA), que …",
@@ -1375,6 +1359,23 @@
       ],
       "tags": [
         "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_ec58bb221897",
+      "title": "Inscrições abertas para bolsas de apoio técnico para atuar junto ao projeto Produção Vegetal e Sustentabilidade Universitária",
+      "summary": "A Pró-Reitoria de Assuntos Estudantis (PROAES) torna público o lançamento do Edital Nº 23/2026 – PROAES/UFRRJ e convoca os(as) discentes regularmente matriculados(as) nos seguintes cursos de graduação presencial do…",
+      "url": "https://portal.ufrrj.br/rascunho-automatico-21/",
+      "publishedAt": "2026-09-14T13:22:16",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)",
+        "Editais"
       ]
     },
     {

@@ -626,6 +626,117 @@
     return res;
   }
 
+  function parseSemesterNameOrder(name) {
+    if (typeof name !== "string") return null;
+    const m = name.match(/(\d{4})\s*[.\-/]\s*(\d+)/);
+    if (!m) return null;
+    const year = parseInt(m[1], 10);
+    const term = parseInt(m[2], 10);
+    if (!Number.isFinite(year) || !Number.isFinite(term)) return null;
+    return year * 100 + term;
+  }
+
+  function calculateCREvolution(semesters, activeSemesterId, activeSummaryGradesById) {
+    const list = Array.isArray(semesters) ? semesters : [];
+    const indexed = list.map((sem, idx) => ({
+      sem,
+      idx,
+      hasStart: Boolean(sem && typeof sem.startDate === "string" && U.isValidIsoDate(sem.startDate)),
+      startDate: (sem && typeof sem.startDate === "string") ? sem.startDate.trim() : "",
+      nameOrder: parseSemesterNameOrder(sem ? sem.name : "")
+    }));
+
+    indexed.sort((a, b) => {
+      if (a.hasStart && b.hasStart && a.startDate !== b.startDate) {
+        return a.startDate.localeCompare(b.startDate);
+      }
+      if (a.nameOrder !== null && b.nameOrder !== null && a.nameOrder !== b.nameOrder) {
+        return a.nameOrder - b.nameOrder;
+      }
+      return a.idx - b.idx;
+    });
+
+    let runningWeightedSum = 0;
+    let runningTotalWorkload = 0;
+    let gradedSemestersCount = 0;
+
+    const points = indexed.map(entry => {
+      const sem = entry.sem;
+      const cache = (sem && sem.id === activeSemesterId && activeSummaryGradesById) ? activeSummaryGradesById : null;
+      const semCr = calculateSemesterCR(sem, cache);
+      if (semCr.totalWorkload > 0) {
+        runningWeightedSum += semCr.weightedSum;
+        runningTotalWorkload += semCr.totalWorkload;
+        gradedSemestersCount++;
+      }
+      const cumulativeCR = runningTotalWorkload > 0 ? (runningWeightedSum / runningTotalWorkload) : null;
+      return {
+        semesterId: sem ? sem.id : "",
+        semesterName: sem ? sem.name : "",
+        isActive: Boolean(sem && sem.id === activeSemesterId),
+        periodCR: semCr.cr,
+        cumulativeCR,
+        periodWorkload: semCr.totalWorkload,
+        cumulativeWorkload: runningTotalWorkload,
+        includedCount: semCr.includedCount,
+        totalCount: semCr.totalCount
+      };
+    });
+
+    return {
+      points,
+      latestCumulativeCR: runningTotalWorkload > 0 ? (runningWeightedSum / runningTotalWorkload) : null,
+      totalWeightedSum: runningWeightedSum,
+      totalWorkload: runningTotalWorkload,
+      gradedSemestersCount,
+      totalSemestersCount: points.length
+    };
+  }
+
+  function simulateCRGoal(currentWeightedSum, currentTotalWorkload, targetCR, nextWorkloadHours) {
+    const target = U.parseDecimal(targetCR);
+    const nextH = U.parseDecimal(nextWorkloadHours);
+    if (!Number.isFinite(target) || target < 0 || target > 10) {
+      return { valid: false, error: "Informe um CR desejado entre 0,00 e 10,00." };
+    }
+    if (!Number.isFinite(nextH) || nextH <= 0 || nextH > 5000) {
+      return { valid: false, error: "Informe uma carga horária prevista maior que 0h (até 5000h)." };
+    }
+
+    const curW = Math.max(0, Number(currentWeightedSum) || 0);
+    const curH = Math.max(0, Number(currentTotalWorkload) || 0);
+    const currentCR = curH > 0 ? (curW / curH) : null;
+    const totalH = curH + nextH;
+    const neededAvg = (target * totalH - curW) / nextH;
+    const maxReachableCR = (curW + 10 * nextH) / totalH;
+    const minPossibleCR = curW / totalH;
+
+    let status = "achievable";
+    if (neededAvg <= EPSILON) {
+      status = "guaranteed";
+    } else if (neededAvg > 10 + EPSILON) {
+      status = "impossible";
+    } else if (currentCR !== null && currentCR + EPSILON >= target) {
+      status = "maintain";
+    } else if (neededAvg > 8.5 + EPSILON) {
+      status = "challenging";
+    }
+
+    return {
+      valid: true,
+      currentCR,
+      currentWorkload: curH,
+      currentWeightedSum: curW,
+      targetCR: target,
+      nextWorkload: nextH,
+      totalWorkloadAfter: totalH,
+      neededAvg,
+      maxReachableCR,
+      minPossibleCR,
+      status
+    };
+  }
+
   // ============================
   // Events / Deadlines Evaluation & Sorting
   // ============================
@@ -1368,10 +1479,11 @@
     return parsed;
   }
 
-  function calculateCourseProgress(semesters, activeSemesterId, catalogItems, courseProgressState, activeSemesterSummary) {
+  function calculateCourseProgress(semesters, activeSemesterId, catalogItems, courseProgressState, activeSemesterSummary, certificates) {
     const items = Array.isArray(catalogItems) ? catalogItems : [];
     const semList = Array.isArray(semesters) ? semesters : [];
     const cp = courseProgressState && typeof courseProgressState === "object" ? courseProgressState : {};
+    const hasCertificatesList = Array.isArray(certificates);
 
     const catalogByNormCode = {};
     const catalogByNormName = {};
@@ -1439,9 +1551,13 @@
         const isGradeApproved = Boolean(grades.hasGradedItems && grades.status === "approved");
         const isAbsenceFailed = Boolean(absences.isFailed);
         const isApproved = isGradeApproved && !isAbsenceFailed;
+        const isSemesterEnded = Boolean(
+          semPeriod.status === "ended" ||
+          (typeof sem.endDate === "string" && U.isValidIsoDate(sem.endDate) && U.diffDaysIso(todayIso, sem.endDate) < 0)
+        );
 
         let isInProgress = false;
-        if (!isApproved) {
+        if (!isApproved && !isSemesterEnded) {
           if (isActiveSem) {
             isInProgress = true;
           } else if (semPeriod.status === "active") {
@@ -1456,6 +1572,8 @@
           semesterId: sem.id,
           semesterName: sem.name,
           isActiveSem,
+          isSemesterEnded,
+          endDate: sem.endDate || "",
           subjectId: sub.id,
           subjectName: sub.name,
           subjectCode: sub.code || "",
@@ -1501,8 +1619,9 @@
         ? (records.find(r => r.isInProgress && r.isActiveSem) || records.find(r => r.isInProgress) || null)
         : null;
 
-      const failedRecord = (!approvedRecord && !inProgressRecord && records.length > 0)
-        ? records[records.length - 1]
+      const failedRecords = records.filter(r => !r.isApproved && !r.isInProgress);
+      const failedRecord = (!approvedRecord && !inProgressRecord && failedRecords.length > 0)
+        ? failedRecords[failedRecords.length - 1]
         : null;
 
       const isManualCompleted = manualCompletedSet.has(normalizeCurriculumCode(item.code));
@@ -1546,12 +1665,33 @@
       ? Number(cp.extensionTargetHours)
       : 390;
 
-    const complementaryHours = Number.isFinite(Number(cp.complementaryHours)) && Number(cp.complementaryHours) >= 0
+    let complementaryHours = Number.isFinite(Number(cp.complementaryHours)) && Number(cp.complementaryHours) >= 0
       ? Number(cp.complementaryHours)
       : 0;
-    const extensionExtraHours = Number.isFinite(Number(cp.extensionExtraHours)) && Number(cp.extensionExtraHours) >= 0
+    let extensionExtraHours = Number.isFinite(Number(cp.extensionExtraHours)) && Number(cp.extensionExtraHours) >= 0
       ? Number(cp.extensionExtraHours)
       : 0;
+    let complementaryCertCount = 0;
+    let extensionCertCount = 0;
+
+    if (hasCertificatesList) {
+      let compSum = 0;
+      let extSum = 0;
+      certificates.forEach(cert => {
+        if (!cert || typeof cert !== "object") return;
+        const h = Number(cert.hours) || 0;
+        if (h <= 0) return;
+        if (cert.category === "extensao") {
+          extSum += h;
+          extensionCertCount++;
+        } else {
+          compSum += h;
+          complementaryCertCount++;
+        }
+      });
+      complementaryHours = Math.round(compSum * 10) / 10;
+      extensionExtraHours = Math.round(extSum * 10) / 10;
+    }
 
     const extensionCompletedTotal = extensionCatalogCompletedHours + extensionExtraHours;
 
@@ -1819,10 +1959,12 @@
         extensionCatalogCompleted: extensionCatalogCompletedHours,
         extensionCatalogInProgress: extensionCatalogInProgressHours,
         extensionExtra: extensionExtraHours,
+        extensionCertCount,
         extensionCompletedTotal,
         extensionTarget: extensionTargetHours,
         extensionPercent,
         complementaryCompleted: complementaryHours,
+        complementaryCertCount,
         complementaryTarget: complementaryTargetHours,
         complementaryPercent,
         extraActivitiesCompleted: extraActivitiesCompletedHours,
@@ -1842,6 +1984,8 @@
     calculateCR,
     calculateSemesterCR,
     calculateCumulativeCR,
+    calculateCREvolution,
+    simulateCRGoal,
     evaluateEventStatus,
     sortEventsChronologically,
     getSemesterEventsSummary,

@@ -15,6 +15,70 @@
     renderAll();
   }
 
+  const BACKUP_REMINDER_DAYS = 30;
+
+  function renderBackupHeaderMeta(snapshot) {
+    const info = snapshot || (typeof Storage.getCloudSnapshot === "function" ? Storage.getCloudSnapshot() : null);
+    const lastBackupEl = document.getElementById("lastBackupText");
+    const sepEl = document.getElementById("backupMetaSep");
+    const btnExport = document.getElementById("btnExportPortal");
+
+    const shortTs = U.formatTimestampBr(ST.state.lastBackupAt, false);
+    const fullTs = U.formatTimestampBr(ST.state.lastBackupAt, true);
+    const backupMs = ST.state.lastBackupAt ? new Date(ST.state.lastBackupAt).getTime() : NaN;
+    const hasBackup = Number.isFinite(backupMs) && Boolean(shortTs);
+    const daysSinceBackup = hasBackup ? Math.max(0, Math.floor((Date.now() - backupMs) / 86400000)) : null;
+    const isStale = hasBackup && daysSinceBackup > BACKUP_REMINDER_DAYS;
+
+    if (btnExport) {
+      btnExport.title = fullTs
+        ? "Exportar backup completo do portal em JSON (último backup local: " + fullTs + ")"
+        : "Exportar backup completo do portal em JSON (nenhum backup local exportado ainda)";
+    }
+
+    if (!lastBackupEl) return;
+
+    const isCloudSynced = Boolean(
+      info && info.user && (info.syncStatus === "synced" || info.syncStatus === "syncing")
+    );
+
+    if (isCloudSynced) {
+      if (isStale) {
+        lastBackupEl.textContent = "Backup local há " + daysSinceBackup + "d";
+        lastBackupEl.title = "Último backup JSON exportado em " + fullTs + " (há mais de 30 dias). Recomendado exportar uma cópia local.";
+        lastBackupEl.classList.remove("has-backup");
+        lastBackupEl.classList.add("is-reminder");
+        lastBackupEl.classList.remove("hidden");
+        if (sepEl) sepEl.classList.remove("hidden");
+      } else {
+        lastBackupEl.classList.add("hidden");
+        lastBackupEl.classList.remove("has-backup", "is-reminder");
+        if (sepEl) sepEl.classList.add("hidden");
+      }
+      return;
+    }
+
+    // Modo local (sem login na nuvem) ou sem sincronização ativa
+    lastBackupEl.classList.remove("hidden");
+    if (sepEl) sepEl.classList.remove("hidden");
+
+    if (isStale) {
+      lastBackupEl.textContent = "Backup há " + daysSinceBackup + "d";
+      lastBackupEl.title = "Último backup JSON exportado em " + fullTs + " (há mais de 30 dias). Recomendado exportar uma cópia.";
+      lastBackupEl.classList.remove("has-backup");
+      lastBackupEl.classList.add("is-reminder");
+    } else if (hasBackup) {
+      lastBackupEl.textContent = "Backup: " + shortTs;
+      lastBackupEl.title = "Último backup JSON exportado em " + fullTs;
+      lastBackupEl.classList.add("has-backup");
+      lastBackupEl.classList.remove("is-reminder");
+    } else {
+      lastBackupEl.textContent = "Sem backup";
+      lastBackupEl.title = "Nenhum backup JSON exportado ainda";
+      lastBackupEl.classList.remove("has-backup", "is-reminder");
+    }
+  }
+
   function renderAuthControls(snapshot) {
     const info = snapshot || (typeof Storage.getCloudSnapshot === "function" ? Storage.getCloudSnapshot() : null);
     if (!info) return;
@@ -79,6 +143,8 @@
         btnGoogleLabel.textContent = info.authBusy ? "Entrando..." : "Entrar com Google";
       }
     }
+
+    renderBackupHeaderMeta(info);
   }
 
   function renderTopbar(renderCtx) {
@@ -165,7 +231,8 @@
             activeSem ? activeSem.id : ST.state.activeSemesterId,
             App.SubjectCatalog && Array.isArray(App.SubjectCatalog.items) ? App.SubjectCatalog.items : [],
             ST.state.courseProgress,
-            summary
+            summary,
+            ST.state.certificates
           );
       badgeProgress.textContent = Math.round(cpReport.hours.overallPercent) + "%";
     }
@@ -181,23 +248,7 @@
       }
     }
 
-    const lastBackupEl = document.getElementById("lastBackupText");
-    const btnExport = document.getElementById("btnExportPortal");
-    if (lastBackupEl) {
-      const shortTs = U.formatTimestampBr(ST.state.lastBackupAt, false);
-      const fullTs = U.formatTimestampBr(ST.state.lastBackupAt, true);
-      if (shortTs) {
-        lastBackupEl.textContent = "Backup: " + shortTs;
-        lastBackupEl.title = "Último backup JSON exportado em " + fullTs;
-        lastBackupEl.classList.add("has-backup");
-        if (btnExport) btnExport.title = "Exportar backup completo do portal em JSON (último: " + fullTs + ")";
-      } else {
-        lastBackupEl.textContent = "Sem backup";
-        lastBackupEl.title = "Nenhum backup JSON exportado ainda";
-        lastBackupEl.classList.remove("has-backup");
-        if (btnExport) btnExport.title = "Exportar backup completo do portal em JSON";
-      }
-    }
+    renderBackupHeaderMeta();
   }
 
   function renderActiveTab(renderCtx) {
@@ -244,7 +295,8 @@
         activeSem ? activeSem.id : ST.state.activeSemesterId,
         catalogItems,
         ST.state.courseProgress,
-        summary
+        summary,
+        ST.state.certificates
       )
     };
     renderTopbar(renderCtx);
@@ -267,17 +319,21 @@
         openLegacyConfirmModal(file.name, result.subjects);
         return;
       }
-      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.newsPrefs);
+      openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.newsPrefs);
     };
     reader.onerror = () => U.showToast("Erro ao ler o arquivo selecionado.", "error");
     reader.readAsText(file, "utf-8");
   }
 
-  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress, importedNewsPrefs) {
+  function openPortalImportConfirmModal(fileName, importedSemesters, importedTransport, importedCourseProgress, importedCertificates, importedNewsPrefs) {
     const totalSubjects = importedSemesters.reduce((acc, s) => acc + s.subjects.length, 0);
     const totalEvents = importedSemesters.reduce((acc, s) => acc + (s.events ? s.events.length : 0), 0);
     const hasExisting = ST.state.semesters.length > 0;
     const hasTransport = Boolean(importedTransport);
+    const certCount = Array.isArray(importedCertificates) ? importedCertificates.length : 0;
+    const certSummaryText = certCount > 0
+      ? ' • <strong style="color:var(--text-primary);">' + certCount + ' certificado(s)</strong>'
+      : '';
     const transportSummaryText = hasTransport
       ? ' • Transporte: <strong style="color:var(--text-primary);">' + importedTransport.cards.length + ' cartão(ões)</strong> e <strong style="color:var(--text-primary);">' + importedTransport.holidays.length + ' feriado(s)</strong>'
       : ' • Backup da Fase 1 (sua configuração atual de Transporte e Feriados será mantida)';
@@ -325,6 +381,13 @@
         if (importedCourseProgress) {
           ST.state.courseProgress = importedCourseProgress;
         }
+        if (Array.isArray(importedCertificates)) {
+          ST.state.certificates = importedCertificates;
+          Storage.syncCourseProgressHoursFromCertificates(ST.state.courseProgress, ST.state.certificates);
+        } else if (importedCourseProgress) {
+          ST.state.certificates = Storage.buildLegacyCertificatesFromCourseProgress(importedCourseProgress);
+          Storage.syncCourseProgressHoursFromCertificates(ST.state.courseProgress, ST.state.certificates);
+        }
         if (importedNewsPrefs) {
           ST.state.newsPrefs = importedNewsPrefs;
         }
@@ -346,7 +409,7 @@
       title: "Importar Backup do Portal",
       bodyHtml:
         '<p style="margin:0;">Arquivo: <strong>' + U.escapeHtml(fileName) + '</strong></p>' +
-        '<p style="margin:0;color:var(--text-secondary);">Encontrado(s) <strong style="color:var(--text-primary);">' + importedSemesters.length + ' semestre(s)</strong>, <strong style="color:var(--text-primary);">' + totalSubjects + ' matéria(s)</strong>' + (totalEvents > 0 ? ', <strong style="color:var(--text-primary);">' + totalEvents + ' evento(s)</strong>' : '') + transportSummaryText + '.</p>' +
+        '<p style="margin:0;color:var(--text-secondary);">Encontrado(s) <strong style="color:var(--text-primary);">' + importedSemesters.length + ' semestre(s)</strong>, <strong style="color:var(--text-primary);">' + totalSubjects + ' matéria(s)</strong>' + (totalEvents > 0 ? ', <strong style="color:var(--text-primary);">' + totalEvents + ' evento(s)</strong>' : '') + certSummaryText + transportSummaryText + '.</p>' +
         replaceHintHtml,
       buttons
     });
@@ -399,7 +462,7 @@
         return;
       }
       if (result.kind === "portal") {
-        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.newsPrefs);
+        openPortalImportConfirmModal(file.name, result.semesters, result.transport, result.courseProgress, result.certificates, result.newsPrefs);
         return;
       }
       openLegacyConfirmModal(file.name, result.subjects);
@@ -750,6 +813,9 @@
     App.TabGrades.initStaticModalListeners();
     App.TabEvents.initStaticModalListeners();
     App.TabTransport.initStaticModalListeners();
+    if (App.TabProgress && typeof App.TabProgress.initStaticModalListeners === "function") {
+      App.TabProgress.initStaticModalListeners();
+    }
 
     renderAll();
 

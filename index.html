@@ -31,7 +31,7 @@
               <span class="save-dot" id="syncStatusDot" aria-hidden="true"></span>
               <span id="saveStatusText">Local • Salvo automaticamente</span>
             </span>
-            <span class="backup-meta-sep" aria-hidden="true">•</span>
+            <span class="backup-meta-sep" id="backupMetaSep" aria-hidden="true">•</span>
             <span id="lastBackupText" class="backup-meta-text" title="Nenhum backup JSON exportado ainda">Sem backup</span>
           </div>
         </div>
@@ -574,6 +574,58 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="holidayModalBackdrop">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="holidaySubmitBtn">Cadastrar Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Certificado (Complementar ou Extensão) -->
+  <div class="modal-backdrop" id="certificateModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="certificateModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="certificateModalTitle">Novo Certificado</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="certificateModalBackdrop" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="certificateForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="certIdInput" />
+          <div class="form-grid">
+            <div class="field col-12">
+              <label for="certTitleInput">Título do certificado / atividade *</label>
+              <input type="text" id="certTitleInput" class="input" placeholder="Ex: Semana Acadêmica de Zootecnia, Projeto de Extensão..." maxlength="120" required />
+            </div>
+            <div class="field col-6">
+              <label for="certCategorySelect">Categoria *</label>
+              <select id="certCategorySelect" class="select">
+                <option value="complementar">Atividade Complementar</option>
+                <option value="extensao">Extensão</option>
+              </select>
+            </div>
+            <div class="field col-6">
+              <label for="certHoursInput">Carga horária (horas) *</label>
+              <input type="text" inputmode="decimal" id="certHoursInput" class="input tabular" placeholder="Ex: 20 ou 12,5" required />
+            </div>
+            <div class="field col-6">
+              <label for="certDateInput">Data (opcional)</label>
+              <input type="date" id="certDateInput" class="input tabular" />
+            </div>
+            <div class="field col-6">
+              <label for="certInstitutionInput">Instituição / Evento (opcional)</label>
+              <input type="text" id="certInstitutionInput" class="input" placeholder="Ex: UFRRJ / IZ, Embrapa..." maxlength="120" />
+            </div>
+            <div class="field col-12">
+              <label for="certUrlInput">Link do PDF / Google Drive (opcional)</label>
+              <input type="url" id="certUrlInput" class="input" placeholder="https://drive.google.com/file/d/..." maxlength="600" />
+              <span class="field-hint">Apenas links válidos iniciados com http:// ou https://.</span>
+            </div>
+          </div>
+          <div id="certFormError" class="field-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="certificateModalBackdrop">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="certSubmitBtn">Salvar Certificado</button>
         </div>
       </form>
     </div>

@@ -164,6 +164,11 @@ button {
   color: var(--green-light);
 }
 
+.backup-meta-text.is-reminder {
+  color: var(--amber-light);
+  opacity: 0.9;
+}
+
 .sync-status-wrap {
   display: inline-flex;
   align-items: center;
@@ -4530,6 +4535,456 @@ select:focus-visible {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* Certificates Manager */
+.cert-manager-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cert-manager-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cert-manager-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.cert-manager-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.cert-manager-sub strong {
+  color: var(--text-primary);
+}
+
+.cert-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cert-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  min-width: 0;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.cert-item:hover {
+  border-color: var(--border-strong);
+}
+
+.cert-item.cat-complementar {
+  border-left-color: var(--accent);
+}
+
+.cert-item.cat-extensao {
+  border-left-color: var(--green);
+}
+
+.cert-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cert-item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cert-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 750;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cert-cat-pill.complementar {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #c7d2fe;
+}
+
+.cert-cat-pill.extensao {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green-light);
+}
+
+.cert-hours-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  background: var(--bg-surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cert-item-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cert-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.cert-meta-sep {
+  opacity: 0.5;
+}
+
+.cert-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.cert-link-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cert-empty-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(13, 20, 36, 0.55);
+  border: 1px dashed var(--border-strong);
+}
+
+.cert-empty-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.cert-empty-text strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.cert-empty-text span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* CR Evolution Chart & CR Goal Simulator (Tab Grades) */
+.cr-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.cr-evolution-card,
+.cr-goal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cr-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cr-card-header h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.cr-card-header p {
+  margin: 2px 0 0;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.cr-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.cr-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.cr-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cr-legend-dot.cum {
+  background: #818cf8;
+  box-shadow: 0 0 6px rgba(129, 140, 248, 0.65);
+}
+
+.cr-legend-dot.period {
+  background: #38bdf8;
+  border-radius: 2px;
+}
+
+.cr-legend-dash {
+  width: 12px;
+  height: 0;
+  border-top: 2px dashed rgba(245, 158, 11, 0.75);
+  display: inline-block;
+}
+
+.cr-chart-wrap {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: rgba(9, 13, 22, 0.52);
+  border: 1px solid var(--border);
+  padding: 8px 8px 4px;
+  overflow: hidden;
+}
+
+.cr-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+.cr-evolution-foot {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cr-mini-stat {
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cr-mini-stat .lbl {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cr-mini-stat .val {
+  font-size: 0.94rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.cr-chart-hint {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.cr-memory-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--sky-soft);
+  border: 1px solid var(--sky-border);
+  color: var(--sky-light);
+  white-space: nowrap;
+}
+
+.cr-goal-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cr-goal-inputs-grid .shortcut-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #c7d2fe;
+}
+
+.cr-goal-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  margin-top: auto;
+}
+
+.cr-goal-result.state-guaranteed,
+.cr-goal-result.state-maintain {
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.11), rgba(23, 32, 51, 0.95));
+  border-color: var(--green-border);
+}
+
+.cr-goal-result.state-achievable {
+  background: linear-gradient(155deg, rgba(99, 102, 241, 0.12), rgba(23, 32, 51, 0.95));
+  border-color: var(--accent-border);
+}
+
+.cr-goal-result.state-challenging {
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.11), rgba(23, 32, 51, 0.95));
+  border-color: var(--amber-border);
+}
+
+.cr-goal-result.state-impossible,
+.cr-goal-result.state-invalid {
+  background: linear-gradient(155deg, rgba(239, 68, 68, 0.11), rgba(23, 32, 51, 0.95));
+  border-color: var(--red-border);
+}
+
+.cr-goal-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cr-goal-result-headline {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.32;
+}
+
+.cr-goal-result-detail,
+.cr-goal-result-msg {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.cr-goal-result-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 13, 22, 0.55);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  min-width: 108px;
+}
+
+.cr-goal-badge-caption {
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cr-goal-badge-val {
+  font-size: 1.4rem;
+  font-weight: 850;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.cr-goal-result.state-guaranteed .cr-goal-badge-val,
+.cr-goal-result.state-maintain .cr-goal-badge-val {
+  color: var(--green-light);
+}
+
+.cr-goal-result.state-achievable .cr-goal-badge-val {
+  color: #c7d2fe;
+}
+
+.cr-goal-result.state-challenging .cr-goal-badge-val {
+  color: var(--amber-light);
+}
+
+.cr-goal-result.state-impossible .cr-goal-badge-val {
+  color: var(--red-light);
 }
 
 /* Targets Editor Card */
@@ -5109,7 +5564,7 @@ select:focus-visible {
 
 .news-shortcuts-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
 }
 
@@ -5499,7 +5954,8 @@ select:focus-visible {
 
   .transport-cards-grid,
   .transport-breakdown-grid,
-  .progress-kpi-grid {
+  .progress-kpi-grid,
+  .cr-analytics-grid {
     grid-template-columns: 1fr;
   }
 
@@ -5565,8 +6021,34 @@ select:focus-visible {
   .transport-breakdown-metrics,
   .progress-cards-grid,
   .progress-extra-inputs,
+  .cr-goal-inputs-grid,
   .news-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cr-evolution-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cr-goal-result {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cr-goal-result-badge {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .cert-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cert-item-actions {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    justify-content: flex-end;
   }
 
   .news-shortcuts-grid {

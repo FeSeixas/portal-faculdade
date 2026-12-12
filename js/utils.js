@@ -82,6 +82,16 @@
       .replace(/'/g, "&#39;");
   }
 
+  function isSafeHttpUrl(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
+    try {
+      const parsed = new URL(rawUrl.trim());
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch (err) {
+      return false;
+    }
+  }
+
   function parseDecimal(raw) {
     if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
     if (typeof raw !== "string") return NaN;
@@ -471,6 +481,7 @@
     getHolidayCategoryLabel,
     generateId,
     escapeHtml,
+    isSafeHttpUrl,
     parseDecimal,
     autoFormatGradeString,
     bindAutoGradeInput,

@@ -39,6 +39,13 @@
     return ST.state.courseProgress;
   }
 
+  function ensureCertificatesState() {
+    if (!Array.isArray(ST.state.certificates)) {
+      ST.state.certificates = [];
+    }
+    return ST.state.certificates;
+  }
+
   function getProgressReport(renderCtx) {
     if (renderCtx && renderCtx.courseProgress) {
       return renderCtx.courseProgress;
@@ -53,7 +60,8 @@
       activeSem ? activeSem.id : ST.state.activeSemesterId,
       catalogItems,
       ensureCourseProgressState(),
-      activeSummary
+      activeSummary,
+      ensureCertificatesState()
     );
   }
 
@@ -159,9 +167,12 @@
     const overallFillCls = h.overallPercent >= 100 - U.EPSILON ? "approved" : "accent";
     const mandatoryFillCls = h.mandatoryPercent >= 100 - U.EPSILON ? "approved" : "accent";
     const electiveFillCls = h.electivePercent >= 100 - U.EPSILON ? "approved" : "accent";
-    const extraFillCls = h.extraActivitiesPercent >= 100 - U.EPSILON ? "approved" : "accent";
+    const complementaryFillCls = h.complementaryPercent >= 100 - U.EPSILON ? "approved" : "accent";
+    const extensionFillCls = h.extensionPercent >= 100 - U.EPSILON ? "approved" : "accent";
 
     const remainingTotalHours = Math.max(0, Math.round((h.totalTarget - h.totalEffectiveCompleted) * 10) / 10);
+    const compCertCount = h.complementaryCertCount || 0;
+    const extCertCount = h.extensionCertCount || 0;
 
     return (
       '<section class="progress-kpi-grid" aria-label="Indicadores de integralização curricular">' +
@@ -243,33 +254,157 @@
 
           '<div class="progress-breakdown-item progress-extra-block">' +
             '<div class="progress-breakdown-head">' +
-              '<span class="progress-breakdown-title">Atividades Complementares / Extensão</span>' +
-              '<span class="progress-breakdown-val tabular"><strong>' + formatHours(h.extraActivitiesRawCompleted) + '</strong> / ' + formatHours(h.extraActivitiesTarget) + ' <span class="pct">(' + Math.round(h.extraActivitiesPercent) + '%)</span></span>' +
+              '<span class="progress-breakdown-title">Atividades Complementares</span>' +
+              '<span class="progress-breakdown-val tabular"><strong>' + formatHours(h.complementaryCompleted) + '</strong> / ' + formatHours(h.complementaryTarget) + ' <span class="pct">(' + Math.round(h.complementaryPercent) + '%)</span></span>' +
             '</div>' +
             '<div class="progress-wrap thin">' +
-              '<div class="progress-fill ' + extraFillCls + '" style="width:' + h.extraActivitiesPercent.toFixed(1) + '%;"></div>' +
+              '<div class="progress-fill ' + complementaryFillCls + '" style="width:' + h.complementaryPercent.toFixed(1) + '%;"></div>' +
             '</div>' +
-            '<div class="progress-extra-inputs">' +
-              '<div class="progress-extra-field">' +
-                '<label for="inputComplementaryHours">Complementares <span class="tabular">(meta ' + formatHours(h.complementaryTarget) + ')</span></label>' +
-                '<div class="progress-hour-input-row">' +
-                  '<input type="number" id="inputComplementaryHours" class="input tabular progress-hour-input" min="0" max="5000" step="1" value="' + U.escapeHtml(formatHoursInput(cp.complementaryHours)) + '" aria-label="Horas de Atividades Complementares concluídas" />' +
-                  '<span class="progress-hour-unit">h</span>' +
-                '</div>' +
-              '</div>' +
-              '<div class="progress-extra-field">' +
-                '<label for="inputExtensionExtraHours">Extensão extra <span class="tabular">(AEIZ ' + formatHours(h.extensionCatalogCompleted) + ' • meta ' + formatHours(h.extensionTarget) + ')</span></label>' +
-                '<div class="progress-hour-input-row">' +
-                  '<input type="number" id="inputExtensionExtraHours" class="input tabular progress-hour-input" min="0" max="5000" step="1" value="' + U.escapeHtml(formatHoursInput(cp.extensionExtraHours)) + '" aria-label="Horas extras de Extensão fora da grade" />' +
-                  '<span class="progress-hour-unit">h</span>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="progress-extra-foot">' +
-              '<span class="kpi-sub">Total Extensão: <strong class="tabular">' + formatHours(h.extensionCompletedTotal) + '</strong> / ' + formatHours(h.extensionTarget) + '</span>' +
-              '<button type="button" class="btn btn-secondary btn-xs" id="btnSaveExtraHours">Salvar horas</button>' +
+            '<div class="progress-breakdown-sub tabular">' +
+              '<span>' + compCertCount + (compCertCount === 1 ? ' certificado registrado' : ' certificados registrados') + '</span>' +
             '</div>' +
           '</div>' +
+
+          '<div class="progress-breakdown-item">' +
+            '<div class="progress-breakdown-head">' +
+              '<span class="progress-breakdown-title">Extensão (AEIZ + Certificados)</span>' +
+              '<span class="progress-breakdown-val tabular"><strong>' + formatHours(h.extensionCompletedTotal) + '</strong> / ' + formatHours(h.extensionTarget) + ' <span class="pct">(' + Math.round(h.extensionPercent) + '%)</span></span>' +
+            '</div>' +
+            '<div class="progress-wrap thin">' +
+              '<div class="progress-fill ' + extensionFillCls + '" style="width:' + h.extensionPercent.toFixed(1) + '%;"></div>' +
+            '</div>' +
+            '<div class="progress-breakdown-sub tabular">' +
+              '<span>AEIZ: ' + formatHours(h.extensionCatalogCompleted) + '</span>' +
+              '<span>• Certificados: ' + formatHours(h.extensionExtra) + ' (' + extCertCount + ')</span>' +
+              (h.extensionCatalogInProgress > 0 ? '<span>• +' + formatHours(h.extensionCatalogInProgress) + ' cursando</span>' : '') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="progress-extra-foot">' +
+            '<span class="kpi-sub">Total Complementares + Extensão: <strong class="tabular">' + formatHours(h.extraActivitiesRawCompleted) + '</strong> / ' + formatHours(h.extraActivitiesTarget) + '</span>' +
+            '<button type="button" class="btn btn-primary btn-xs" id="btnQuickAddCertificate">+ Novo certificado</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function sortCertificates(list) {
+    return (list || []).slice().sort((a, b) => {
+      const da = a.date || "";
+      const db = b.date || "";
+      if (da && db && da !== db) return db.localeCompare(da);
+      if (da && !db) return -1;
+      if (!da && db) return 1;
+      return String(a.title || "").localeCompare(String(b.title || ""), "pt-BR");
+    });
+  }
+
+  function renderCertificatesListHtml(certificates) {
+    const filterCat = ST.uiState.certFilterCategory || "all";
+    const sorted = sortCertificates(certificates);
+    const filtered = sorted.filter(c => filterCat === "all" || c.category === filterCat);
+
+    if (!certificates.length) {
+      return (
+        '<div class="cert-empty-box">' +
+          '<div class="cert-empty-text">' +
+            '<strong>Nenhum certificado registrado ainda</strong>' +
+            '<span>Cadastre certificados de atividades complementares ou projetos de extensão (com link opcional para o PDF no Google Drive) para somar automaticamente nas suas metas.</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btnEmptyAddCertificate">+ Adicionar certificado</button>' +
+        '</div>'
+      );
+    }
+
+    if (!filtered.length) {
+      const catLabel = filterCat === "extensao" ? "Extensão" : "Atividades Complementares";
+      return (
+        '<div class="cert-empty-box">' +
+          '<div class="cert-empty-text">' +
+            '<strong>Nenhum certificado em ' + U.escapeHtml(catLabel) + '</strong>' +
+            '<span>Adicione um certificado nesta categoria ou altere o filtro acima.</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-add-cert-cat="' + U.escapeHtml(filterCat) + '">+ Adicionar em ' + U.escapeHtml(catLabel) + '</button>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="cert-list">' +
+        filtered.map(cert => {
+          const isExt = cert.category === "extensao";
+          const catLabel = isExt ? "Extensão" : "Complementar";
+          const catCls = isExt ? "extensao" : "complementar";
+          const hasSafeUrl = Boolean(cert.url && U.isSafeHttpUrl(cert.url));
+          const metaParts = [];
+          if (cert.institution) metaParts.push(U.escapeHtml(cert.institution));
+          if (cert.date) metaParts.push('<span class="tabular">' + U.escapeHtml(U.formatDateBr(cert.date)) + '</span>');
+
+          return (
+            '<article class="cert-item cat-' + catCls + '" data-cert-id="' + U.escapeHtml(cert.id) + '">' +
+              '<div class="cert-item-main">' +
+                '<div class="cert-item-top">' +
+                  '<span class="cert-cat-pill ' + catCls + '">' + catLabel + '</span>' +
+                  '<span class="cert-hours-badge tabular">+' + formatHours(cert.hours) + '</span>' +
+                  '<h4 class="cert-item-title">' + U.escapeHtml(cert.title) + '</h4>' +
+                '</div>' +
+                (metaParts.length
+                  ? '<div class="cert-item-meta">' + metaParts.join('<span class="cert-meta-sep" aria-hidden="true">•</span>') + '</div>'
+                  : '') +
+              '</div>' +
+              '<div class="cert-item-actions">' +
+                (hasSafeUrl
+                  ? '<a class="btn btn-secondary btn-xs cert-link-btn" href="' + U.escapeHtml(cert.url) + '" target="_blank" rel="noopener noreferrer" title="Abrir link do certificado em nova aba">' +
+                      'Abrir PDF' +
+                      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>' +
+                    '</a>'
+                  : '') +
+                '<button type="button" class="btn btn-secondary btn-xs" data-edit-cert="' + U.escapeHtml(cert.id) + '" title="Editar certificado">Editar</button>' +
+                '<button type="button" class="btn btn-danger btn-xs" data-delete-cert="' + U.escapeHtml(cert.id) + '" title="Excluir certificado">Excluir</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("") +
+      '</div>'
+    );
+  }
+
+  function renderCertificatesSection(report) {
+    const certificates = ensureCertificatesState();
+    const filterCat = ST.uiState.certFilterCategory || "all";
+    const h = report.hours;
+    const totalCount = certificates.length;
+    const compCount = h.complementaryCertCount || 0;
+    const extCount = h.extensionCertCount || 0;
+
+    return (
+      '<section class="card cert-manager-card" aria-label="Gerenciador de certificados">' +
+        '<div class="cert-manager-head">' +
+          '<div>' +
+            '<h3 class="cert-manager-title">Certificados de Complementares e Extensão</h3>' +
+            '<p class="cert-manager-sub tabular">' +
+              'Complementares: <strong>' + formatHours(h.complementaryCompleted) + '</strong> / ' + formatHours(h.complementaryTarget) +
+              ' • Extensão (certificados): <strong>' + formatHours(h.extensionExtra) + '</strong>' +
+              ' (total c/ AEIZ: ' + formatHours(h.extensionCompletedTotal) + ' / ' + formatHours(h.extensionTarget) + ')' +
+            '</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btnAddCertificate">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
+            'Novo Certificado' +
+          '</button>' +
+        '</div>' +
+
+        '<div class="cert-filter-bar">' +
+          '<div class="filter-pills" role="group" aria-label="Filtrar certificados por categoria">' +
+            '<button type="button" class="filter-pill' + (filterCat === "all" ? ' active' : '') + '" data-cert-category="all">Todos <span class="tabular">(' + totalCount + ')</span></button>' +
+            '<button type="button" class="filter-pill' + (filterCat === "complementar" ? ' active' : '') + '" data-cert-category="complementar">Complementares <span class="tabular">(' + compCount + ' • ' + formatHours(h.complementaryCompleted) + ')</span></button>' +
+            '<button type="button" class="filter-pill' + (filterCat === "extensao" ? ' active' : '') + '" data-cert-category="extensao">Extensão <span class="tabular">(' + extCount + ' • ' + formatHours(h.extensionExtra) + ')</span></button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div id="certificatesListArea">' +
+          renderCertificatesListHtml(certificates) +
         '</div>' +
       '</section>'
     );
@@ -396,12 +531,19 @@
 
     if (entry.failedRecord) {
       const rec = entry.failedRecord;
-      const reason = rec.isAbsenceFailed
-        ? 'Reprovada por falta'
-        : (rec.grades && rec.grades.hasGradedItems ? 'Média ' + U.formatGrade(rec.grades.finalAverage) : 'Sem aprovação');
+      const semNameHtml = '<strong>' + U.escapeHtml(rec.semesterName) + '</strong>';
+      let msgHtml = "";
+      if (rec.isAbsenceFailed) {
+        msgHtml = 'Reprovada por falta em ' + semNameHtml +
+          (rec.grades && rec.grades.hasGradedItems ? ' • Média ' + U.formatGrade(rec.grades.finalAverage) : '');
+      } else if (rec.grades && rec.grades.hasGradedItems) {
+        msgHtml = 'Reprovada em ' + semNameHtml + ' • Média ' + U.formatGrade(rec.grades.finalAverage);
+      } else {
+        msgHtml = 'Não aprovada em ' + semNameHtml + ' • Sem notas lançadas';
+      }
       return (
         '<div class="progress-card-history failed tabular">' +
-          'Histórico: ' + U.escapeHtml(rec.semesterName) + ' (' + reason + ')' +
+          msgHtml +
         '</div>'
       );
     }
@@ -604,6 +746,7 @@
 
         renderTargetsEditor(cp, report.hours) +
         renderKpiSection(report, cp) +
+        renderCertificatesSection(report) +
         renderFilterToolbar(report, summaryHtml) +
 
         '<div id="progressResultsArea">' +
@@ -683,38 +826,170 @@
     }
   }
 
-  function saveExtraHoursFromInputs() {
-    const compInput = document.getElementById("inputComplementaryHours");
-    const extInput = document.getElementById("inputExtensionExtraHours");
-    if (!compInput || !extInput) return;
+  function openCertificateModal(cert, defaultCategory) {
+    const isEdit = Boolean(cert);
+    document.getElementById("certificateModalTitle").textContent = isEdit ? "Editar Certificado" : "Novo Certificado";
+    document.getElementById("certSubmitBtn").textContent = isEdit ? "Salvar Alterações" : "Salvar Certificado";
+    document.getElementById("certIdInput").value = isEdit ? cert.id : "";
+    document.getElementById("certTitleInput").value = isEdit ? (cert.title || "") : "";
+    document.getElementById("certCategorySelect").value = isEdit
+      ? (cert.category === "extensao" ? "extensao" : "complementar")
+      : (defaultCategory === "extensao" ? "extensao" : "complementar");
+    document.getElementById("certHoursInput").value = isEdit ? formatHoursInput(cert.hours) : "";
+    document.getElementById("certDateInput").value = isEdit ? (cert.date || "") : "";
+    document.getElementById("certInstitutionInput").value = isEdit ? (cert.institution || "") : "";
+    document.getElementById("certUrlInput").value = isEdit ? (cert.url || "") : "";
 
-    const compVal = U.parseDecimal(compInput.value);
-    const extVal = U.parseDecimal(extInput.value);
-
-    if (!Number.isFinite(compVal) || compVal < 0 || compVal > 5000) {
-      U.showToast("Informe um valor válido de horas complementares (0 a 5000h).", "error");
-      compInput.focus();
-      return;
-    }
-    if (!Number.isFinite(extVal) || extVal < 0 || extVal > 5000) {
-      U.showToast("Informe um valor válido de horas extras de extensão (0 a 5000h).", "error");
-      extInput.focus();
-      return;
-    }
-
-    const cp = ensureCourseProgressState();
-    const roundedComp = Math.round(compVal * 10) / 10;
-    const roundedExt = Math.round(extVal * 10) / 10;
-
-    if (cp.complementaryHours === roundedComp && cp.extensionExtraHours === roundedExt) {
-      return;
+    const errEl = document.getElementById("certFormError");
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
     }
 
-    cp.complementaryHours = roundedComp;
-    cp.extensionExtraHours = roundedExt;
-    Storage.saveState();
-    window.PortalApp.renderAll();
-    U.showToast("Horas complementares e de extensão atualizadas!", "success");
+    U.openModal("certificateModalBackdrop");
+    setTimeout(() => {
+      const titleEl = document.getElementById("certTitleInput");
+      if (titleEl) titleEl.focus();
+    }, 40);
+  }
+
+  function confirmDeleteCertificate(cert) {
+    if (!cert) return;
+    U.openConfirmModal({
+      title: "Excluir certificado",
+      bodyHtml:
+        '<p style="margin:0;">Deseja excluir o certificado <strong>' + U.escapeHtml(cert.title) + '</strong> (' + formatHours(cert.hours) + ')?</p>' +
+        '<p style="margin:0;color:var(--text-secondary);font-size:0.86rem;">As horas serão recalculadas automaticamente nas metas do curso.</p>',
+      buttons: [
+        { label: "Cancelar", className: "btn btn-secondary" },
+        {
+          label: "Excluir",
+          className: "btn btn-danger-solid",
+          onClick: () => {
+            const list = ensureCertificatesState();
+            const idx = list.findIndex(c => c.id === cert.id);
+            if (idx >= 0) {
+              list.splice(idx, 1);
+              Storage.syncCourseProgressHoursFromCertificates(ensureCourseProgressState(), list);
+              Storage.saveState();
+              window.PortalApp.renderAll();
+              U.showToast('Certificado "' + cert.title + '" excluído.', "info");
+            }
+          }
+        }
+      ]
+    });
+  }
+
+  function initStaticModalListeners() {
+    const certForm = document.getElementById("certificateForm");
+    if (!certForm) return;
+
+    certForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("certFormError");
+      function setErr(msg) {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
+
+      const id = document.getElementById("certIdInput").value.trim();
+      const title = document.getElementById("certTitleInput").value.trim().slice(0, 120);
+      const category = document.getElementById("certCategorySelect").value === "extensao" ? "extensao" : "complementar";
+      const hours = U.parseDecimal(document.getElementById("certHoursInput").value);
+      const date = document.getElementById("certDateInput").value.trim();
+      const institution = document.getElementById("certInstitutionInput").value.trim().slice(0, 120);
+      const url = document.getElementById("certUrlInput").value.trim().slice(0, 600);
+
+      if (!title) return setErr("Informe o título do certificado ou atividade.");
+      if (!Number.isFinite(hours) || hours <= 0 || hours > 5000) {
+        return setErr("Informe uma carga horária válida maior que 0h (até 5000h).");
+      }
+      if (date && !U.isValidIsoDate(date)) {
+        return setErr("Informe uma data válida ou deixe o campo em branco.");
+      }
+      if (url && !U.isSafeHttpUrl(url)) {
+        return setErr("Link inválido. Informe uma URL completa iniciada com http:// ou https://.");
+      }
+
+      const roundedHours = Math.round(hours * 10) / 10;
+      const list = ensureCertificatesState();
+
+      if (id) {
+        const idx = list.findIndex(c => c.id === id);
+        if (idx >= 0) {
+          list[idx] = {
+            id,
+            title,
+            category,
+            hours: roundedHours,
+            date,
+            institution,
+            url
+          };
+        }
+      } else {
+        list.push({
+          id: U.generateId("cert"),
+          title,
+          category,
+          hours: roundedHours,
+          date,
+          institution,
+          url
+        });
+      }
+
+      Storage.syncCourseProgressHoursFromCertificates(ensureCourseProgressState(), list);
+      Storage.saveState();
+      U.closeModal("certificateModalBackdrop");
+      window.PortalApp.renderAll();
+      U.showToast(id ? "Certificado atualizado!" : "Certificado adicionado!", "success");
+    });
+  }
+
+  function updateCertificatesViewOnly() {
+    const area = document.getElementById("certificatesListArea");
+    if (area) {
+      area.innerHTML = renderCertificatesListHtml(ensureCertificatesState());
+      bindCertificatesListEvents(area);
+    }
+    document.querySelectorAll("[data-cert-category]").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-cert-category") === (ST.uiState.certFilterCategory || "all"));
+    });
+  }
+
+  function bindCertificatesListEvents(scope) {
+    const root = scope || document.getElementById("certificatesListArea");
+    if (!root) return;
+
+    const btnEmptyAdd = root.querySelector("#btnEmptyAddCertificate");
+    if (btnEmptyAdd) {
+      btnEmptyAdd.addEventListener("click", () => openCertificateModal(null, ST.uiState.certFilterCategory));
+    }
+
+    root.querySelectorAll("[data-add-cert-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        openCertificateModal(null, btn.getAttribute("data-add-cert-cat"));
+      });
+    });
+
+    root.querySelectorAll("[data-edit-cert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-edit-cert");
+        const cert = ensureCertificatesState().find(c => c.id === id);
+        if (cert) openCertificateModal(cert);
+      });
+    });
+
+    root.querySelectorAll("[data-delete-cert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-delete-cert");
+        const cert = ensureCertificatesState().find(c => c.id === id);
+        if (cert) confirmDeleteCertificate(cert);
+      });
+    });
   }
 
   function bindResultAreaEvents(scope) {
@@ -837,21 +1112,25 @@
       });
     }
 
-    // Editable Complementary & Extension extra hours
-    const btnSaveExtra = document.getElementById("btnSaveExtraHours");
-    if (btnSaveExtra) {
-      btnSaveExtra.addEventListener("click", saveExtraHoursFromInputs);
+    // Certificate Manager controls
+    const btnQuickAddCert = document.getElementById("btnQuickAddCertificate");
+    if (btnQuickAddCert) {
+      btnQuickAddCert.addEventListener("click", () => openCertificateModal(null, ST.uiState.certFilterCategory));
     }
-    ["inputComplementaryHours", "inputExtensionExtraHours"].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          saveExtraHoursFromInputs();
-        }
+
+    const btnAddCert = document.getElementById("btnAddCertificate");
+    if (btnAddCert) {
+      btnAddCert.addEventListener("click", () => openCertificateModal(null, ST.uiState.certFilterCategory));
+    }
+
+    document.querySelectorAll("[data-cert-category]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ST.uiState.certFilterCategory = btn.getAttribute("data-cert-category") || "all";
+        updateCertificatesViewOnly();
       });
     });
+
+    bindCertificatesListEvents(document.getElementById("certificatesListArea"));
 
     // Quick status filter from KPI counter boxes
     document.querySelectorAll("[data-quick-status]").forEach(btn => {
@@ -903,6 +1182,8 @@
 
   window.PortalApp.TabProgress = {
     render,
-    bindEvents
+    bindEvents,
+    initStaticModalListeners,
+    openCertificateModal
   };
 })();
