@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-12T23:34:17-03:00",
-    "generatedAtUtc": "2026-12-13T02:34:17Z",
+    "generatedAt": "2026-12-15T05:17:13-03:00",
+    "generatedAtUtc": "2026-12-15T08:17:13Z",
     "totalItems": 100,
     "sources": [
       {
@@ -342,7 +342,7 @@
       "url": "https://portal.ufrrj.br/rascunho-automatico-66/",
       "publishedAt": "2026-11-27T14:19:30",
       "status": "Vigente",
-      "deadline": "2026-12-13",
+      "deadline": "2027-01-15",
       "source": "PROEXT",
       "sources": [
         "PROEXT",
@@ -1149,7 +1149,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 365 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 362 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
