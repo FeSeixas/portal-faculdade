@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-16T01:56:37-03:00",
-    "generatedAtUtc": "2026-12-16T04:56:37Z",
+    "generatedAt": "2026-12-16T17:08:57-03:00",
+    "generatedAtUtc": "2026-12-16T20:08:57Z",
     "totalItems": 100,
     "sources": [
       {
@@ -67,6 +67,22 @@
     ]
   },
   "items": [
+    {
+      "id": "ufrrj_243bbd867982",
+      "title": "Resultado preliminar do PET nº36/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de alunos não bolsistas",
+      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado preliminar do Edital nº36/2026 para o Programa de Educação Tutorial (PET). O processo seletivo…",
+      "url": "https://portal.ufrrj.br/resultado-preliminar-do-pet-no36-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-alunos-nao-bolsistas/",
+      "publishedAt": "2026-12-16T12:40:07",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
     {
       "id": "ufrrj_776bb52d39a3",
       "title": "NAI/UFRRJ divulga horário de atendimento durante o recesso acadêmico",
@@ -221,8 +237,8 @@
       "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ), em conjunto com o Instituto de Geociências (IGEO), torna público a reabertura do Edital nº 58/2026, referente à seleção de…",
       "url": "https://portal.ufrrj.br/edital-no-58-2026-reabertura-selecao-de-bolsistas-do-projeto-exxon_ccs/",
       "publishedAt": "2026-12-02T10:50:59",
-      "status": "Encerrado",
-      "deadline": "2026-12-07",
+      "status": "Vigente",
+      "deadline": "2026-12-18",
       "source": "PROEXT",
       "sources": [
         "PROEXT",
@@ -546,22 +562,6 @@
       ],
       "tags": [
         "Auxílios (PROAES)",
-        "Editais"
-      ]
-    },
-    {
-      "id": "ufrrj_563dc0cc7d6d",
-      "title": "Resultado da 1ª Etapa PET nº 30/26 – Grupo Etnodesenvolvimento e Educação Diferenciada (Seropédica) – Seleção bolsista e não bolsista",
-      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado da 1º Etapa do Edital nº 30/2026 para o Programa de Educação Tutorial (PET) . O processo seletivo…",
-      "url": "https://portal.ufrrj.br/resultado-da-1a-etapa-pet-no-30-26-grupo-etnodesenvolvimento-e-educacao-diferenciada-seropedica-selecao-bolsista-e-nao-bolsista/",
-      "publishedAt": "2026-11-11T16:33:00",
-      "status": "",
-      "deadline": "",
-      "source": "PROGRAD",
-      "sources": [
-        "PROGRAD"
-      ],
-      "tags": [
         "Editais"
       ]
     },
@@ -1149,7 +1149,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 361 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 360 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
