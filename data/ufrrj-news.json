@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-16T17:08:57-03:00",
-    "generatedAtUtc": "2026-12-16T20:08:57Z",
+    "generatedAt": "2026-12-17T14:04:10-03:00",
+    "generatedAtUtc": "2026-12-17T17:04:10Z",
     "totalItems": 100,
     "sources": [
       {
@@ -587,7 +587,7 @@
       "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) está com inscrições abertas para a seleção de bolsistas instrutores/professores que atuarão no projeto de extensão “Qualificação…",
       "url": "https://portal.ufrrj.br/rascunho-automatico-47/",
       "publishedAt": "2026-11-11T12:35:44",
-      "status": "Vigente",
+      "status": "Encerrado",
       "deadline": "2026-12-16",
       "source": "PROEXT",
       "sources": [
@@ -1149,7 +1149,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 360 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 359 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
