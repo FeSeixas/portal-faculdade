@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-17T22:13:25-03:00",
-    "generatedAtUtc": "2026-12-18T01:13:25Z",
+    "generatedAt": "2026-12-18T13:37:17-03:00",
+    "generatedAtUtc": "2026-12-18T16:37:17Z",
     "totalItems": 100,
     "sources": [
       {
@@ -67,6 +67,54 @@
     ]
   },
   "items": [
+    {
+      "id": "ufrrj_0e430d8e093a",
+      "title": "Salinha Azul realiza mais de 400 atendimentos e amplia oferta de práticas integrativas em 2026",
+      "summary": "O Núcleo de Terapias Integrativas Salinha Azul, setor vinculado à Pró-Reitoria de Ações Afirmativas e Assuntos Estudantis (Proaes/UFRRJ), encerra 2026 com um balanço positivo de suas atividades. Desde a retomada dos…",
+      "url": "https://portal.ufrrj.br/salinha-azul-realiza-mais-de-400-atendimentos-e-amplia-oferta-de-praticas-integrativas-em-2026/",
+      "publishedAt": "2026-12-18T13:05:25",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
+      ],
+      "tags": [
+        "Auxílios (PROAES)"
+      ]
+    },
+    {
+      "id": "ufrrj_ae824f88ae21",
+      "title": "Pesquisa da UFRRJ sobre nutrição e saúde intestinal de equinos ganha destaque em publicação internacional",
+      "summary": "Estudo desenvolvido por pesquisadores dos institutos de Zootecnia e de Veterinária foi selecionado pela EquiManagement entre pesquisas recentes sobre nutrição equina. Pesquisa …",
+      "url": "https://institutos.ufrrj.br/iz/2026/12/18/pesquisa-da-ufrrj-sobre-nutricao-e-saude-intestinal-de-equinos-ganha-destaque-em-publicacao-internacional/",
+      "publishedAt": "2026-12-18T11:05:22",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
+    {
+      "id": "ufrrj_bb2197aca3e3",
+      "title": "Conheça a Estação de Biologia Marinha (EBM)!",
+      "summary": "A Estação de Biologia Marinha (EBM), vinculada ao Instituto de Zootecnia da Universidade Federal Rural do Rio de Janeiro (UFRRJ), promove ações …",
+      "url": "https://institutos.ufrrj.br/iz/2026/12/18/conheca-a-estacao-de-biologia-marinha-ebm/",
+      "publishedAt": "2026-12-18T08:51:18",
+      "status": "",
+      "deadline": "",
+      "source": "Zootecnia (IZ)",
+      "sources": [
+        "Zootecnia (IZ)"
+      ],
+      "tags": [
+        "Zootecnia"
+      ]
+    },
     {
       "id": "ufrrj_8461de3f9414",
       "title": "Assinatura de documentos de estágio pela PROGRAD durante o recesso acadêmico",
@@ -368,10 +416,10 @@
       ]
     },
     {
-      "id": "ufrrj_5e05c64799df",
+      "id": "ufrrj_44b62331c05b",
       "title": "Edital nº 90/2026 – Proext/UFRRJ – Seleção para bolsistas da Cia de Dança – PROEXT/UFRRJ",
       "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) está com inscrições abertas para a seleção de discentes que irão atuar na Cia de Dança da UFRRJ. O Edital PROEXT nº 90/2026…",
-      "url": "https://portal.ufrrj.br/rascunho-automatico-66/",
+      "url": "https://portal.ufrrj.br/edital-no-90-2026-proext-ufrrj-selecao-para-bolsistas-da-cia-de-danca-proext-ufrrj/",
       "publishedAt": "2026-11-27T14:19:30",
       "status": "Vigente",
       "deadline": "2027-01-15",
@@ -587,8 +635,8 @@
       "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) está com inscrições abertas para a seleção de bolsistas instrutores/professores que atuarão no projeto de extensão “Qualificação…",
       "url": "https://portal.ufrrj.br/rascunho-automatico-47/",
       "publishedAt": "2026-11-11T12:35:44",
-      "status": "Encerrado",
-      "deadline": "2026-12-16",
+      "status": "Vigente",
+      "deadline": "2026-12-23",
       "source": "PROEXT",
       "sources": [
         "PROEXT",
@@ -1113,22 +1161,6 @@
       ]
     },
     {
-      "id": "ufrrj_0257b1a76f91",
-      "title": "Divulgado resultado final da seleção para o Projeto Cuidoteca/Programa Mulheres Mil",
-      "summary": "O Projeto Cuidoteca/Programa Mulheres Mil divulgou o resultado final de sua seleção (edital 11/2026). As vagas são para atuar como Agente de Cuidados no atendimento de crianças na Cuidoteca/Mulheres Mil, sendo…",
-      "url": "https://portal.ufrrj.br/divulgado-resultado-final-da-selecao-para-o-projeto-cuidoteca-programa-mulheres-mil/",
-      "publishedAt": "2026-09-23T11:28:25",
-      "status": "",
-      "deadline": "",
-      "source": "PROAES",
-      "sources": [
-        "PROAES"
-      ],
-      "tags": [
-        "Editais"
-      ]
-    },
-    {
       "id": "ufrrj_213ee9d21c71",
       "title": "Edital nº 70/2026 PROEXT – Seleção de bolsistas do projeto Uniesporte – Instrutores de Lutas",
       "summary": "A Pró-Reitoria de Extensão (Proext) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a abertura do Edital nº 70/2026, destinado à seleção de bolsistas para atuação como instrutores de modalidades…",
@@ -1149,7 +1181,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 359 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 358 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
@@ -1367,38 +1399,6 @@
       "summary": "O Instituto de Zootecnia (IZ/UFRRJ) convida a comunidade acadêmica, técnica e profissional para o IV Simpósio Fluminense de Ciência Animal (SFCA), que …",
       "url": "https://institutos.ufrrj.br/iz/2026/09/14/vem-ai-a-quarta-edicao-do-simposio-fluminense-de-ciencia-animal/",
       "publishedAt": "2026-09-14T14:11:31",
-      "status": "",
-      "deadline": "",
-      "source": "Zootecnia (IZ)",
-      "sources": [
-        "Zootecnia (IZ)"
-      ],
-      "tags": [
-        "Zootecnia"
-      ]
-    },
-    {
-      "id": "ufrrj_ca729a158636",
-      "title": "SFCA 2026 A",
-      "summary": "",
-      "url": "https://institutos.ufrrj.br/iz/2026/09/11/sfca-2026-a/",
-      "publishedAt": "2026-09-11T17:35:57",
-      "status": "",
-      "deadline": "",
-      "source": "Zootecnia (IZ)",
-      "sources": [
-        "Zootecnia (IZ)"
-      ],
-      "tags": [
-        "Zootecnia"
-      ]
-    },
-    {
-      "id": "ufrrj_e3cfa93c7cde",
-      "title": "SFCA 2026",
-      "summary": "",
-      "url": "https://institutos.ufrrj.br/iz/2026/09/11/sfca-2026/",
-      "publishedAt": "2026-09-11T17:32:25",
       "status": "",
       "deadline": "",
       "source": "Zootecnia (IZ)",
