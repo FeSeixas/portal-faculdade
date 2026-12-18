@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-17T14:04:10-03:00",
-    "generatedAtUtc": "2026-12-17T17:04:10Z",
+    "generatedAt": "2026-12-17T22:13:25-03:00",
+    "generatedAtUtc": "2026-12-18T01:13:25Z",
     "totalItems": 100,
     "sources": [
       {
@@ -67,6 +67,22 @@
     ]
   },
   "items": [
+    {
+      "id": "ufrrj_8461de3f9414",
+      "title": "Assinatura de documentos de estágio pela PROGRAD durante o recesso acadêmico",
+      "summary": "Em razão do recesso de fim de ano, o recebimento e a assinatura de documentos de estágio pela Pró-Reitoria de Graduação (PROGRAD) seguirão um cronograma especial: Datas de atendimento: 21 e 22 de dezembro | 28 e 29 de…",
+      "url": "https://portal.ufrrj.br/assinatura-de-documentos-de-estagio-pela-prograd-durante-o-recesso-academico/",
+      "publishedAt": "2026-12-17T17:15:59",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
     {
       "id": "ufrrj_243bbd867982",
       "title": "Resultado preliminar do PET nº36/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de alunos não bolsistas",
@@ -512,22 +528,6 @@
       ],
       "tags": [
         "Geral"
-      ]
-    },
-    {
-      "id": "ufrrj_92843db8271d",
-      "title": "Retificação I do Edital PET nº 31/26 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
-      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público a Retificação I Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo seletivo visa o…",
-      "url": "https://portal.ufrrj.br/retificacao-i-do-edital-pet-no-31-26-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
-      "publishedAt": "2026-11-19T12:08:00",
-      "status": "",
-      "deadline": "",
-      "source": "PROGRAD",
-      "sources": [
-        "PROGRAD"
-      ],
-      "tags": [
-        "Editais"
       ]
     },
     {
