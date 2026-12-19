@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-18T13:37:17-03:00",
-    "generatedAtUtc": "2026-12-18T16:37:17Z",
+    "generatedAt": "2026-12-18T22:01:08-03:00",
+    "generatedAtUtc": "2026-12-19T01:01:08Z",
     "totalItems": 100,
     "sources": [
       {
@@ -126,6 +126,22 @@
       "source": "PROGRAD",
       "sources": [
         "PROGRAD"
+      ],
+      "tags": [
+        "Geral"
+      ]
+    },
+    {
+      "id": "ufrrj_ac7cac9c29ff",
+      "title": "UFRRJ participa de reunião técnica com Procuradorias Federais e Ifes da 2ª Região",
+      "summary": "A Universidade Federal Rural do Rio de Janeiro (UFRRJ) participou da Reunião Técnica das Procuradorias Federais e Instituições Federais de Ensino Superior (IFES) da 2ª Região. O encontro ocorreu no dia 30/11, às 9h30…",
+      "url": "https://portal.ufrrj.br/ufrrj-participa-de-reuniao-tecnica-com-procuradorias-federais-e-ifes-da-2a-regiao/",
+      "publishedAt": "2026-12-17T15:56:01",
+      "status": "",
+      "deadline": "",
+      "source": "PROAES",
+      "sources": [
+        "PROAES"
       ],
       "tags": [
         "Geral"
@@ -1122,23 +1138,6 @@
       ],
       "tags": [
         "Extensão (BIEXT)",
-        "Editais"
-      ]
-    },
-    {
-      "id": "ufrrj_b73b8681ece5",
-      "title": "Resultado final da seleção pública para concessão de bolsas de apoio técnico-acadêmico referente ao projeto “Comunica Corin”",
-      "summary": "A Pró-Reitoria de Assuntos Estudantis (Proaes) torna público o resultado final referente ao Edital 22/2026-PDAI/PROAES/UFRRJ para concessão de 02 (duas) bolsas de apoio técnico-acadêmico, e compor cadastro de reserva…",
-      "url": "https://portal.ufrrj.br/rascunho-automatico-27/",
-      "publishedAt": "2026-09-24T10:28:09",
-      "status": "",
-      "deadline": "",
-      "source": "PROAES",
-      "sources": [
-        "PROAES"
-      ],
-      "tags": [
-        "Auxílios (PROAES)",
         "Editais"
       ]
     },
