@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-23T14:43:47-03:00",
-    "generatedAtUtc": "2026-12-23T17:43:47Z",
+    "generatedAt": "2026-12-28T18:21:29-03:00",
+    "generatedAtUtc": "2026-12-28T21:21:29Z",
     "totalItems": 100,
     "sources": [
       {
@@ -67,6 +67,22 @@
     ]
   },
   "items": [
+    {
+      "id": "ufrrj_4851a6d90074",
+      "title": "PROMISAES nº38/2026 – Seleção de discente bolsista",
+      "summary": "A Pró-Reitoria de Graduação da Universidade Federal Rural do Rio de Janeiro torna público o Edital nº38/2026 – PROGRAD – Projeto Milton Santos de Acesso ao Ensino Superior (PROMISAES), dispondo de duas (2) vagas para…",
+      "url": "https://portal.ufrrj.br/edital-promisaes-no38-2026-selecao-de-discente-bolsista/",
+      "publishedAt": "2026-12-28T15:30:38",
+      "status": "",
+      "deadline": "",
+      "source": "PROGRAD",
+      "sources": [
+        "PROGRAD"
+      ],
+      "tags": [
+        "Editais"
+      ]
+    },
     {
       "id": "ufrrj_7333a5e7daa8",
       "title": "Resultado Final do PET nº36/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de alunos não bolsistas",
@@ -563,22 +579,6 @@
       ]
     },
     {
-      "id": "ufrrj_d1f3da43e687",
-      "title": "Resultado Recursal 1ª Etapa – PET nº 31/2026 – Grupo Sociobiodiversidade: Ecologia de Saberes Territoriais (Seropédica) – Seleção de não bolsistas",
-      "summary": "A Pró-Reitoria de Graduação (PROGRAD) da Universidade Federal Rural do Rio de Janeiro (UFRRJ) torna público o Resultado Recursal da 1ª Etapa do Edital nº 31/2026 para o Programa de Educação Tutorial (PET). O processo…",
-      "url": "https://portal.ufrrj.br/resultado-recursal-1a-etapa-pet-no-31-2026-grupo-sociobiodiversidade-ecologia-de-saberes-territoriais-seropedica-selecao-de-nao-bolsistas/",
-      "publishedAt": "2026-11-23T17:02:00",
-      "status": "",
-      "deadline": "",
-      "source": "PROGRAD",
-      "sources": [
-        "PROGRAD"
-      ],
-      "tags": [
-        "Editais"
-      ]
-    },
-    {
       "id": "ufrrj_10f69b001363",
       "title": "Depoimentos de negras e negros da UFRRJ no Dia Nacional da Consciência Negra",
       "summary": "“Sou contra todas as formas de racismo e segregação, todas as formas de discriminação. Acredito nos seres humanos e que todos os seres humanos devem ser respeitados como tais, independentemente da cor da sua pele.”…",
@@ -651,7 +651,7 @@
       "summary": "A Pró-Reitoria de Extensão da Universidade Federal Rural do Rio de Janeiro (Proext/UFRRJ) está com inscrições abertas para a seleção de bolsistas instrutores/professores que atuarão no projeto de extensão “Qualificação…",
       "url": "https://portal.ufrrj.br/rascunho-automatico-47/",
       "publishedAt": "2026-11-11T12:35:44",
-      "status": "Vigente",
+      "status": "Encerrado",
       "deadline": "2026-12-23",
       "source": "PROEXT",
       "sources": [
@@ -1180,7 +1180,7 @@
     {
       "id": "ufrrj_7acb169e9992",
       "title": "EDITAL 2026 – SUBMISSÃO DE DIFERENTES MODALIDADES DE AÇÕES DE EXTENSÃO – MODALIDADE: PRODUTOS ACADÊMICOS DE EXTENSÃO",
-      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 353 dias",
+      "summary": "Setor: Extensão • Período: 01/01/2026 a 11/12/2027 • Encerra em 348 dias",
       "url": "https://portal.ufrrj.br/rascunho-automatico-26/",
       "publishedAt": "2026-09-23",
       "status": "Vigente",
